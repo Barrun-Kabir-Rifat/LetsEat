@@ -89,6 +89,14 @@ func main() {
 	api.GET("/orders", orderHandler.All, admin...)
 	api.PATCH("/orders/:id/status", orderHandler.UpdateStatus, admin...)
 	
+
+
+	profileHandler := &handlers.ProfileHandler{DB: db}
+	api.GET("/me", profileHandler.Get, loggedIn)
+	api.PUT("/me", profileHandler.Update, loggedIn)
+	api.POST("/me/avatar", profileHandler.UploadAvatar, loggedIn)
+
+	
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",
