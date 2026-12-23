@@ -1,3 +1,4 @@
+import { api } from '../services/api'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import type { Restaurant } from '../types/restaurant'
@@ -12,6 +13,14 @@ function RestaurantDetails({ id }: { id: string }) {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+    const [categories, setCategories] = useState<Record<number, string>>({})
+
+  useEffect(() => {
+    api('/categories')
+      .then((r) => setCategories(Object.fromEntries(
+        (r.data ?? []).map((c: any) => [c.id, c.name]))))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -94,6 +103,7 @@ function RestaurantDetails({ id }: { id: string }) {
               <h3 className="text-xl font-bold">
                 {item.name}
               </h3>
+            <p className="text-sm text-gray-500">{categories[item.category_id]}</p>
 
               <p className="mt-2 text-gray-500">
                 {item.description}

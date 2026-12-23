@@ -1,34 +1,25 @@
 package main
 
 import (
-	"log"
-	"net/http"
 	"flag"
 	"fmt"
-	//"crypto/subtle"
+	"log"
+	"net/http"
 	"os"
 
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/database"
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/handlers"
+	"github.com/Barrun-Kabir-Rifat/letseat/internal/middleware"
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/repositories"
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/services"
 	"github.com/labstack/echo/v4"
-
-	//"github.com/labstack/echo/v4/middleware"
-
-	"github.com/Barrun-Kabir-Rifat/letseat/internal/middleware"
 )
 
 func main() {
-
-	
-
-    port := flag.Int("port", 8080, "Port number for the API server")
-
-    flag.Parse()
-
+	port := flag.Int("port", 8080, "Port number for the API server")
+	flag.Parse()
 	if *port < 1 || *port > 65535 {
-    log.Fatal("Invalid port: must be between 1 and 65535")
+		log.Fatal("Invalid port: must be between 1 and 65535")
 	}
 
 	db, err := database.Connect()
@@ -38,100 +29,67 @@ func main() {
 	defer db.Close()
 
 	jwtSecret := os.Getenv("JWT_SECRET")
-
 	if jwtSecret == "" {
 		log.Fatal("JWT_SECRET is not configured")
 	}
 
 	adminRepo := repositories.NewAdminRepository(db)
+	adminHandler := handlers.NewAdminHandler(
+		services.NewAdminService(adminRepo, jwtSecret))
+	restaurantHandler := handlers.NewRestaurantHandler(
+		services.NewRestaurantService(repositories.NewRestaurantRepository(db)))
+	categoryHandler := handlers.NewCategoryHandler(
+		services.NewCategoryService(repositories.NewCategoryRepository(db)))
+	menuItemHandler := handlers.NewMenuItemHandler(
+		services.NewMenuItemService(repositories.NewMenuItemRepository(db)))
+	searchHandler := handlers.NewSearchHandler(
+		services.NewSearchService(repositories.NewSearchRepository(db)))
 
-	adminService := services.NewAdminService(
-		adminRepo,
-		os.Getenv("JWT_SECRET"),
-	)
-
-	adminHandler := handlers.NewAdminHandler(adminService)
-
-	// Public login
+	loggedIn := middleware.JWTAuth(jwtSecret, adminRepo)
+	admin := []echo.MiddlewareFunc{loggedIn, middleware.RequireAdmin}
 
 	e := echo.New()
+	api := e.Group("/api/v1")
 
-	e.POST("/api/v1/admin/login", adminHandler.Login)
+	api.POST("/admin/login", adminHandler.Login)
+	api.POST("/admin/logout", adminHandler.Logout, loggedIn)
+	api.POST("/admin/register", adminHandler.Register, admin...)
+	api.POST("/register", adminHandler.SignUp)
+	api.POST("/verify-email", adminHandler.VerifyEmail)
+	api.POST("/forgot-password", adminHandler.ForgotPassword)
+    api.POST("/reset-password", adminHandler.ResetPassword)
+   
+	api.GET("/restaurants", restaurantHandler.GetAll)
+	api.GET("/restaurants/search", searchHandler.SearchRestaurants)
+	api.GET("/restaurants/:id", restaurantHandler.GetByID)
+	api.POST("/restaurants", restaurantHandler.Create, admin...)
+	api.PUT("/restaurants/:id", restaurantHandler.Update, admin...)
+	api.DELETE("/restaurants/:id", restaurantHandler.Delete, admin...)
 
-	// Protected registration
-	e.POST(
-		"/api/v1/admin/register",
-		adminHandler.Register,
-		middleware.JWTAuth(jwtSecret, adminRepo),
-	)
-	e.POST(
-		"/api/v1/admin/logout",
-		adminHandler.Logout,
-		middleware.JWTAuth(jwtSecret, adminRepo),
-	)
+	api.GET("/categories", categoryHandler.GetAll)
+	api.GET("/categories/:id", categoryHandler.GetByID)
+	api.POST("/categories", categoryHandler.Create, admin...)
+	api.PUT("/categories/:id", categoryHandler.Update, admin...)
+	api.DELETE("/categories/:id", categoryHandler.Delete, admin...)
 
-	
-	//basicAuthMiddleware(e)
+	api.GET("/restaurants/:id/menu-items", menuItemHandler.GetAllByRestaurantID)
+	api.POST("/restaurants/:id/menu-items", menuItemHandler.Create, admin...)
+	api.GET("/menu-items/search", searchHandler.SearchMenuItems)
+	api.GET("/menu-items/:id", menuItemHandler.GetByID)
+	api.PUT("/menu-items/:id", menuItemHandler.Update, admin...)
+	api.PATCH("/menu-items/:id/price", menuItemHandler.UpdatePrice, admin...)
+	api.PATCH("/menu-items/:id/availability", menuItemHandler.UpdateAvailability, admin...)
+	api.DELETE("/menu-items/:id", menuItemHandler.Delete, admin...)
 
-	restaurantRepository := repositories.NewRestaurantRepository(db)
-	restaurantService := services.NewRestaurantService(restaurantRepository)
-	restaurantHandler := handlers.NewRestaurantHandler(restaurantService)
-
-	e.POST("/api/v1/restaurants", restaurantHandler.Create, middleware.JWTAuth(jwtSecret, adminRepo))
-	e.GET("/api/v1/restaurants", restaurantHandler.GetAll)
-	e.GET("/api/v1/restaurants/:id", restaurantHandler.GetByID)
-	e.PUT("/api/v1/restaurants/:id", restaurantHandler.Update, middleware.JWTAuth(jwtSecret, adminRepo))
-	e.DELETE("/api/v1/restaurants/:id", restaurantHandler.Delete, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	categoryRepository := repositories.NewCategoryRepository(db)
-	categoryService := services.NewCategoryService(categoryRepository)
-	categoryHandler := handlers.NewCategoryHandler(categoryService)
-
-	e.POST("/api/v1/categories", categoryHandler.Create, middleware.JWTAuth(jwtSecret, adminRepo))
-	e.GET("/api/v1/categories", categoryHandler.GetAll)
-	e.GET("/api/v1/categories/:id", categoryHandler.GetByID)
-	e.PUT("/api/v1/categories/:id", categoryHandler.Update, middleware.JWTAuth(jwtSecret, adminRepo))
-	e.DELETE("/api/v1/categories/:id", categoryHandler.Delete, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	menuItemRepository := repositories.NewMenuItemRepository(db)
-	menuItemService := services.NewMenuItemService(menuItemRepository)
-	menuItemHandler := handlers.NewMenuItemHandler(menuItemService)
-
-	e.POST("/api/v1/restaurants/:id/menu-items", menuItemHandler.Create, middleware.JWTAuth(jwtSecret, adminRepo))
-	e.GET("/api/v1/restaurants/:id/menu-items", menuItemHandler.GetAllByRestaurantID)
-
-	e.GET("/api/v1/menu-items/:id", menuItemHandler.GetByID)
-
-	e.PUT("/api/v1/menu-items/:id", menuItemHandler.Update, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	e.PATCH("/api/v1/menu-items/:id/price", menuItemHandler.UpdatePrice, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	e.PATCH("/api/v1/menu-items/:id/availability", menuItemHandler.UpdateAvailability, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	e.DELETE("/api/v1/menu-items/:id", menuItemHandler.Delete, middleware.JWTAuth(jwtSecret, adminRepo))
-
-	searchRepository := repositories.NewSearchRepository(db)
-	searchService := services.NewSearchService(searchRepository)
-	searchHandler := handlers.NewSearchHandler(searchService)
-
-	e.GET("/api/v1/restaurants/search", searchHandler.SearchRestaurants)
-
-	e.GET("/api/v1/menu-items/search", searchHandler.SearchMenuItems)
-
-	e.GET("/api/v1/health", func(c echo.Context) error {
+	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",
 			"message": "LetsEat API is running.Great",
 		})
 	})
 
-	 // Start Server Using CLI Port
-    address := fmt.Sprintf(":%d", *port)
-
-    log.Printf("LetsEat API starting on port %d", *port)
-
-    if err := e.Start(address); err != nil &&
-        err != http.ErrServerClosed {
-        log.Fatal("API server failed: ", err)
-    }
+	log.Printf("LetsEat API starting on port %d", *port)
+	if err := e.Start(fmt.Sprintf(":%d", *port)); err != nil && err != http.ErrServerClosed {
+		log.Fatal("API server failed: ", err)
+	}
 }

@@ -9,7 +9,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /out/letseat-api ./cmd/api
 
 FROM debian:bookworm-slim
-
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/letseat-api /usr/local/bin/letseat-api
 
 ENTRYPOINT ["/usr/local/bin/letseat-api"]

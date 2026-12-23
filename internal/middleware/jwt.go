@@ -84,6 +84,7 @@ func JWTAuth(
 
 			c.Set("admin_id", claims.AdminID)
 			c.Set("admin_username", claims.Username)
+			c.Set("admin_role", claims.Role)
 			c.Set("jwt_id", claims.ID)
 			c.Set("jwt_expires_at", claims.ExpiresAt.Time)
 

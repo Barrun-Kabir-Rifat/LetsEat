@@ -60,7 +60,7 @@ func (r *AdminRepository) GetByUsername(
 	return scanAccount(r.DB.QueryRow(ctx,
 		`SELECT `+accountColumns+`
 		 FROM admins
-		 WHERE LOWER(username) = LOWER($1)`,
+				 WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)`,
 		username))
 }
 

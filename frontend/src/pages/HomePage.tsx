@@ -7,6 +7,9 @@ function App() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+    const [search, setSearch] = useState('')
+  const shown = restaurants.filter((r) =>
+    r.name.toLowerCase().includes(search.trim().toLowerCase()))
 
   useEffect(() => {
     let cancelled = false
@@ -39,11 +42,11 @@ function App() {
   return (
     <div className="min-h-screen bg-orange-50">
 
-      <header className="bg-white px-8 py-5 shadow-sm">
+      {/* <header className="bg-white px-8 py-5 shadow-sm">
         <h1 className="text-3xl font-bold text-orange-600">
           LetsEat
         </h1>
-      </header>
+      </header> */}
 
       <main className="mx-auto max-w-7xl px-6 py-12">
 
@@ -61,19 +64,21 @@ function App() {
           <h2 className="mb-6 text-2xl font-bold text-gray-900">
             Explore restaurants
           </h2>
-
+                  <input value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name" aria-label="Search restaurants by name"
+            className="mb-6 w-full max-w-md rounded-lg border border-gray-300 bg-white p-3" />
           {loading && <p>Loading restaurants...</p>}
 
           {error && (
             <p className="text-red-600">{error}</p>
           )}
 
-          {!loading && !error && restaurants.length === 0 && (
+          {!loading && !error && shown.length === 0 && (
             <p>No restaurants found.</p>
           )}
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {restaurants.map((restaurant) => (
+            {shown.map((restaurant) => (
               <RestaurantCard
                 key={restaurant.id}
                 restaurant={restaurant}

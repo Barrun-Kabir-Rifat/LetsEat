@@ -1,31 +1,32 @@
-import { BrowserRouter, Routes, Route,  } from 'react-router'
+import { BrowserRouter, Routes, Route } from 'react-router'
+import FoodSearchPage from './pages/FoodSearchPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import Layout from './components/layout'
+import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
 import RestaurantPage from './pages/RestaurantPage'
+import LoginPage from './pages/LoginPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
 
 function App() {
   return (
     <BrowserRouter>
-
-      {/* <header className="bg-white px-8 py-5 shadow-sm">
-        <Link
-          to="/"
-          className="text-3xl font-bold text-orange-600"
-        >
-          LetsEat
-        </Link>
-      </header> */}
-
       <Routes>
-        <Route path="/" element={<HomePage />} />
-
-        <Route
-          path="/restaurants/:id"
-          element={<RestaurantPage />}
-        />
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/restaurants/:id" element={<RestaurantPage />} />
+          <Route path="/food" element={<FoodSearchPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="*" element={<p className="p-8">Page not found.</p>} />
+        </Route>
       </Routes>
-
     </BrowserRouter>
   )
 }
 
-export default App 
+export default App

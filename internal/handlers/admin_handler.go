@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 	"time"
-
+     "errors"
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/services"
 	"github.com/labstack/echo/v4"
 )
@@ -44,6 +44,8 @@ func (h *AdminHandler) Register(c echo.Context) error {
 		req.Username,
 		req.Password,
 	)
+    
+	
 
 	if err != nil {
 		return echo.NewHTTPError(
@@ -74,6 +76,10 @@ func (h *AdminHandler) Login(c echo.Context) error {
 		req.Username,
 		req.Password,
 	)
+     
+	if errors.Is(err, services.ErrEmailNotVerified) {
+		return echo.NewHTTPError(http.StatusForbidden, err.Error())
+	}
 
 	if err != nil {
 		return echo.NewHTTPError(
@@ -124,4 +130,18 @@ func (h *AdminHandler) Logout(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{
 		"message": "Logout successful",
 	})
+}
+
+
+func (h *AdminHandler) VerifyEmail(c echo.Context) error {
+	var req struct {
+		Token string `json:"token"`
+	}
+	if err := c.Bind(&req); err != nil || req.Token == "" {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request body")
+	}
+	if err := h.Service.VerifyEmail(c.Request().Context(), req.Token); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	}
+	return c.JSON(http.StatusOK, map[string]string{"message": "Email verified"})
 }
