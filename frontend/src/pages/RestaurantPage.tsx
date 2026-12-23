@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import type { Restaurant } from '../types/restaurant'
 import type { MenuItem } from '../types/menuItem'
+//import { addToCart } from '../services/cart'
+import { addToCart, getCart, saveCart } from '../services/cart'
+
 import {
   getRestaurantById,
   getMenuItems,
@@ -14,6 +17,18 @@ function RestaurantDetails({ id }: { id: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
     const [categories, setCategories] = useState<Record<number, string>>({})
+      const [cart, setCart] = useState(getCart)
+
+  const quantityOf = (itemId: number) =>
+    cart.items.find((i) => i.menu_item_id === itemId)?.quantity ?? 0
+
+  function removeOne(itemId: number) {
+    const items = cart.items
+      .map((i) => i.menu_item_id === itemId ? { ...i, quantity: i.quantity - 1 } : i)
+      .filter((i) => i.quantity > 0)
+    saveCart({ ...cart, items })
+    setCart({ ...cart, items })
+  }
 
   useEffect(() => {
     api('/categories')
@@ -120,6 +135,24 @@ function RestaurantDetails({ id }: { id: string }) {
               }`}>
                 {item.is_available ? 'Available' : 'Unavailable'}
               </p>
+              {item.is_available && (quantityOf(item.id) === 0 ? (
+                <button
+                  onClick={() => { if (addToCart(item.restaurant_id, item)) setCart(getCart()) }}
+                  className="mt-4 rounded-lg bg-orange-600 px-4 py-2 text-white"
+                >
+                  Add to cart
+                </button>
+              ) : (
+                <div className="mt-4 flex items-center gap-4">
+                  <button onClick={() => removeOne(item.id)} aria-label={`One less ${item.name}`}
+                    className="h-10 w-10 rounded-full border text-xl">−</button>
+                  <span className="text-lg font-bold">{quantityOf(item.id)}</span>
+                  <button
+                    onClick={() => { if (addToCart(item.restaurant_id, item)) setCart(getCart()) }}
+                    aria-label={`One more ${item.name}`}
+                    className="h-10 w-10 rounded-full bg-orange-600 text-xl text-white">+</button>
+                </div>
+              ))}
             </div>
           ))}
         </div>

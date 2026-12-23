@@ -8,6 +8,8 @@ import RestaurantPage from './pages/RestaurantPage'
 import LoginPage from './pages/LoginPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
+import CartPage from './pages/CartPage'
+import MyOrdersPage from './pages/MyOrdersPage'
 
 function App() {
   return (
@@ -22,7 +24,10 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/orders" element={<MyOrdersPage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="*" element={<p className="p-8">Page not found.</p>} />
+          
         </Route>
       </Routes>
     </BrowserRouter>

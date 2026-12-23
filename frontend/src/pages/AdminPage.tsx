@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { Navigate } from 'react-router'
 import { api, getToken } from '../services/api'
+import AdminOrders from '../components/AdminOrders'
+
 
 type Submit = NonNullable<ComponentProps<'form'>['onSubmit']>
 type Row = Record<string, any>
@@ -135,11 +137,12 @@ export default function AdminPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <nav className="mb-8 flex flex-wrap gap-2">
-        {['Restaurants', 'Categories', 'Menu items', 'Admins'].map((t) => (
+        {['Orders', 'Restaurants', 'Categories', 'Menu items', 'Admins'].map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 ${tab === t ? 'bg-orange-600 text-white' : 'bg-white'}`}>{t}</button>
         ))}
       </nav>
+            {tab === 'Orders' && <AdminOrders />}
       {tab === 'Restaurants' && (
         <Manager key={tab} list="/restaurants" create="/restaurants" item="/restaurants" fields={[
           { name: 'name' }, { name: 'address' }, { name: 'phone', optional: true },

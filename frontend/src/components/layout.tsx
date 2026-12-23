@@ -29,6 +29,15 @@ export default function Layout() {
       <header className="flex flex-wrap items-center gap-5 bg-white px-6 py-4 shadow-sm">
         <Link to="/" className="mr-auto text-3xl font-bold text-orange-600">LetsEat</Link>
         <Link to="/food">Find food</Link>
+                <Link to="/cart" aria-label="Cart" title="Cart">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.5" />
+            <circle cx="18" cy="20" r="1.5" />
+            <path d="M2 3h3l2.5 12h11.5l2-8H6" />
+          </svg>
+        </Link>
+         {getToken() && <Link to="/orders">My orders</Link>}
         {getRole() === 'admin' && <Link to="/admin">Manage</Link>}
         {getToken() ? (
           <button onClick={logout}>Log out</button>
