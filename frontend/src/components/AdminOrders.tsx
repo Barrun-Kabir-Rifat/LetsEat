@@ -3,15 +3,15 @@ import { api } from '../services/api'
 
 const statuses = ['pending', 'preparing', 'delivering', 'delivered', 'cancelled']
 
-export default function AdminOrders() {
+export default function AdminOrders({ path = '/orders' }: { path?: string }) {
   const [orders, setOrders] = useState<any[] | null>(null)
   const [error, setError] = useState('')
 
   const load = useCallback(
-    () => api('/orders')
+   () => api(path)
       .then((r) => { setOrders(r.data ?? []); setError('') })
       .catch((e) => setError(e.message)),
-    [],
+    [path],
   )
 
   useEffect(() => {

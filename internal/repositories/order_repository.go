@@ -71,9 +71,11 @@ func (r *OrderRepository) Create(
 }
 
 // List returns one customer's orders, or every order when accountID is 0.
+// List returns orders. Pass accountID for one customer's orders,
+// ownerID for one owner's restaurants, or 0 for both to get everything.
 func (r *OrderRepository) List(
 	ctx context.Context,
-	accountID int64,
+	accountID, ownerID int64,
 ) ([]models.Order, error) {
 	rows, err := r.DB.Query(ctx,
 		`SELECT o.id, a.username, o.restaurant_id, r.name, o.phone, o.address,
@@ -85,9 +87,10 @@ func (r *OrderRepository) List(
 		 FROM orders o
 		 JOIN admins a ON a.id = o.account_id
 		 JOIN restaurants r ON r.id = o.restaurant_id
-		 WHERE $1::bigint = 0 OR o.account_id = $1
+		 WHERE ($1::bigint = 0 OR o.account_id = $1)
+		   AND ($2::bigint = 0 OR r.owner_id = $2)
 		 ORDER BY o.created_at DESC`,
-		accountID)
+		accountID, ownerID)
 	if err != nil {
 		return nil, err
 	}

@@ -44,29 +44,34 @@ func main() {
 		services.NewMenuItemService(repositories.NewMenuItemRepository(db)))
 	searchHandler := handlers.NewSearchHandler(
 		services.NewSearchService(repositories.NewSearchRepository(db)))
+	orderHandler := &handlers.OrderHandler{Repo: repositories.NewOrderRepository(db)}
+	profileHandler := &handlers.ProfileHandler{DB: db}
+	owner := &handlers.OwnerHandler{DB: db}
 
 	loggedIn := middleware.JWTAuth(jwtSecret, adminRepo)
 	admin := []echo.MiddlewareFunc{loggedIn, middleware.RequireAdmin}
-
-
-	owner := &handlers.OwnerHandler{DB: db}
 	ownRestaurant := []echo.MiddlewareFunc{loggedIn, owner.OwnsRestaurant()}
 	ownItem := []echo.MiddlewareFunc{loggedIn, owner.OwnsMenuItem()}
-
-
-
+	ownOrder := []echo.MiddlewareFunc{loggedIn, owner.OwnsOrder()}
 
 	e := echo.New()
 	api := e.Group("/api/v1")
 
+	// accounts
 	api.POST("/admin/login", adminHandler.Login)
 	api.POST("/admin/logout", adminHandler.Logout, loggedIn)
 	api.POST("/admin/register", adminHandler.Register, admin...)
 	api.POST("/register", adminHandler.SignUp)
 	api.POST("/verify-email", adminHandler.VerifyEmail)
 	api.POST("/forgot-password", adminHandler.ForgotPassword)
-    api.POST("/reset-password", adminHandler.ResetPassword)
-   
+	api.POST("/reset-password", adminHandler.ResetPassword)
+
+	// profile
+	api.GET("/me", profileHandler.Get, loggedIn)
+	api.PUT("/me", profileHandler.Update, loggedIn)
+	api.POST("/me/avatar", profileHandler.UploadAvatar, loggedIn)
+
+	// restaurants
 	api.GET("/restaurants", restaurantHandler.GetAll)
 	api.GET("/restaurants/search", searchHandler.SearchRestaurants)
 	api.GET("/restaurants/:id", restaurantHandler.GetByID)
@@ -74,36 +79,35 @@ func main() {
 	api.PUT("/restaurants/:id", restaurantHandler.Update, admin...)
 	api.DELETE("/restaurants/:id", restaurantHandler.Delete, admin...)
 
+	// categories
 	api.GET("/categories", categoryHandler.GetAll)
 	api.GET("/categories/:id", categoryHandler.GetByID)
 	api.POST("/categories", categoryHandler.Create, admin...)
 	api.PUT("/categories/:id", categoryHandler.Update, admin...)
 	api.DELETE("/categories/:id", categoryHandler.Delete, admin...)
 
+	// menu items
+	api.GET("/restaurants/:id/menu-items", menuItemHandler.GetAllByRestaurantID)
+	api.GET("/menu-items/search", searchHandler.SearchMenuItems)
+	api.GET("/menu-items/:id", menuItemHandler.GetByID)
 	api.POST("/restaurants/:id/menu-items", menuItemHandler.Create, ownRestaurant...)
 	api.PUT("/menu-items/:id", menuItemHandler.Update, ownItem...)
 	api.PATCH("/menu-items/:id/price", menuItemHandler.UpdatePrice, ownItem...)
 	api.PATCH("/menu-items/:id/availability", menuItemHandler.UpdateAvailability, ownItem...)
 	api.DELETE("/menu-items/:id", menuItemHandler.Delete, ownItem...)
 
-    api.GET("/my/restaurants", owner.List, loggedIn)
+	// owner's restaurants
+	api.GET("/my/restaurants", owner.List, loggedIn)
 	api.POST("/my/restaurants", owner.Save, loggedIn)
 	api.PUT("/my/restaurants/:id", owner.Save, loggedIn)
 
-	orderHandler := &handlers.OrderHandler{Repo: repositories.NewOrderRepository(db)}
+	// orders
 	api.POST("/orders", orderHandler.Create, loggedIn)
 	api.GET("/orders/mine", orderHandler.Mine, loggedIn)
 	api.GET("/orders", orderHandler.All, admin...)
-	api.PATCH("/orders/:id/status", orderHandler.UpdateStatus, admin...)
-	
+	api.GET("/my/orders", orderHandler.ForOwner, loggedIn)
+	api.PATCH("/orders/:id/status", orderHandler.UpdateStatus, ownOrder...)
 
-
-	profileHandler := &handlers.ProfileHandler{DB: db}
-	api.GET("/me", profileHandler.Get, loggedIn)
-	api.PUT("/me", profileHandler.Update, loggedIn)
-	api.POST("/me/avatar", profileHandler.UploadAvatar, loggedIn)
-
-	
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",

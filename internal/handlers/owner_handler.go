@@ -109,3 +109,10 @@ func (h *OwnerHandler) Save(c echo.Context) error {
 	}
 	return c.JSON(http.StatusOK, map[string]string{"message": "Saved"})
 }
+
+func (h *OwnerHandler) OwnsOrder() echo.MiddlewareFunc {
+	return h.allow(`SELECT EXISTS(
+		SELECT 1 FROM orders o
+		JOIN restaurants r ON r.id = o.restaurant_id
+		WHERE o.id = $1 AND r.owner_id = $2)`)
+}
