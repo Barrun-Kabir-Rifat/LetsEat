@@ -108,7 +108,7 @@ export default function ProfilePage() {
               </button>
             </>
           )}
-          {message && <p className="mt-4 text-center">{message}</p>}
+          {message && <p className="mt-4 text-center ">{message}</p>}
         </div>
       </div>
     </main>
