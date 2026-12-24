@@ -38,6 +38,11 @@ export default function LoginPage() {
       )}
       <input name="password" type="password" aria-label="Password" placeholder="Password"
         required minLength={signUp ? 8 : undefined} autoComplete="off" className={input} />
+                    {signUp && (
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="owner" /> I own a restaurant
+        </label>
+      )}
               {!signUp && (
         <Link to="/forgot-password" className="block text-right text-sm text-orange-600">
           Forgot password?

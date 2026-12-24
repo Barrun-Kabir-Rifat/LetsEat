@@ -50,6 +50,7 @@ export default function Layout() {
         </Link>
         {token && <Link to="/orders">My orders</Link>}
         {getRole() === 'admin' && <Link to="/admin">Manage</Link>}
+        {getRole() === 'owner' && <Link to="/my-restaurants">My restaurants</Link>}
         {token ? (
           <>
             <Link to="/profile" aria-label="My profile" title="My profile">
@@ -66,7 +67,7 @@ export default function Layout() {
             <button onClick={logout}>Log out</button>
           </>
         ) : (
-          <Link to="/login">Log in</Link>
+          <Link to="/login">Log in</Link>  
         )}
       </header>
       <Outlet />

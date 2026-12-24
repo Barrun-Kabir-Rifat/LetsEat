@@ -8,7 +8,7 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
     const [search, setSearch] = useState('')
-  const shown = restaurants.filter((r) =>
+   const shown = restaurants.filter((r) => r.is_active &&
     r.name.toLowerCase().includes(search.trim().toLowerCase()))
 
   useEffect(() => {

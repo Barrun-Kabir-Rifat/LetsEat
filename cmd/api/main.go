@@ -48,6 +48,14 @@ func main() {
 	loggedIn := middleware.JWTAuth(jwtSecret, adminRepo)
 	admin := []echo.MiddlewareFunc{loggedIn, middleware.RequireAdmin}
 
+
+	owner := &handlers.OwnerHandler{DB: db}
+	ownRestaurant := []echo.MiddlewareFunc{loggedIn, owner.OwnsRestaurant()}
+	ownItem := []echo.MiddlewareFunc{loggedIn, owner.OwnsMenuItem()}
+
+
+
+
 	e := echo.New()
 	api := e.Group("/api/v1")
 
@@ -72,16 +80,15 @@ func main() {
 	api.PUT("/categories/:id", categoryHandler.Update, admin...)
 	api.DELETE("/categories/:id", categoryHandler.Delete, admin...)
 
-	api.GET("/restaurants/:id/menu-items", menuItemHandler.GetAllByRestaurantID)
-	api.POST("/restaurants/:id/menu-items", menuItemHandler.Create, admin...)
-	api.GET("/menu-items/search", searchHandler.SearchMenuItems)
-	api.GET("/menu-items/:id", menuItemHandler.GetByID)
-	api.PUT("/menu-items/:id", menuItemHandler.Update, admin...)
-	api.PATCH("/menu-items/:id/price", menuItemHandler.UpdatePrice, admin...)
-	api.PATCH("/menu-items/:id/availability", menuItemHandler.UpdateAvailability, admin...)
-	api.DELETE("/menu-items/:id", menuItemHandler.Delete, admin...)
+	api.POST("/restaurants/:id/menu-items", menuItemHandler.Create, ownRestaurant...)
+	api.PUT("/menu-items/:id", menuItemHandler.Update, ownItem...)
+	api.PATCH("/menu-items/:id/price", menuItemHandler.UpdatePrice, ownItem...)
+	api.PATCH("/menu-items/:id/availability", menuItemHandler.UpdateAvailability, ownItem...)
+	api.DELETE("/menu-items/:id", menuItemHandler.Delete, ownItem...)
 
-
+    api.GET("/my/restaurants", owner.List, loggedIn)
+	api.POST("/my/restaurants", owner.Save, loggedIn)
+	api.PUT("/my/restaurants/:id", owner.Save, loggedIn)
 
 	orderHandler := &handlers.OrderHandler{Repo: repositories.NewOrderRepository(db)}
 	api.POST("/orders", orderHandler.Create, loggedIn)

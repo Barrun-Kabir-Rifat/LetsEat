@@ -14,6 +14,7 @@ func (h *AdminHandler) SignUp(c echo.Context) error {
 		Username string `json:"username"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Owner    string `json:"owner"` // "on" when the box is ticked
 	}
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request body")
@@ -30,6 +31,16 @@ func (h *AdminHandler) SignUp(c echo.Context) error {
 			return echo.NewHTTPError(http.StatusInternalServerError, "Could not create account")
 		}
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	}
+	
+		if req.Owner == "on" {
+		_, err := h.Service.Repo.DB.Exec(c.Request().Context(),
+			`UPDATE admins SET role = 'owner' WHERE id = $1`, account.ID)
+		if err != nil {
+			return echo.NewHTTPError(http.StatusInternalServerError,
+				"Account created, but owner setup failed. Contact the admin")
+		}
+		account.Role = "owner"
 	}
 
 	return c.JSON(http.StatusCreated, map[string]any{

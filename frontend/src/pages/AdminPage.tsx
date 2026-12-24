@@ -10,7 +10,7 @@ type Field = { name: string; type?: 'checkbox' | 'number' | 'select'; optional?:
 const input = 'rounded-lg border border-gray-300 bg-white p-2'
 
 // One list + form, reused for restaurants, categories and menu items
-function Manager({ list, create, item, fields }: { list: string; create: string; item: string; fields: Field[] }) {
+export function Manager({ list, create, item, fields, noDelete }: { list: string; create: string; item: string; fields: Field[]; noDelete?: boolean }) {
   const [rows, setRows] = useState<Row[]>([])
   const [editing, setEditing] = useState<Row | null>(null)
   const [error, setError] = useState('')
@@ -79,7 +79,9 @@ function Manager({ list, create, item, fields }: { list: string; create: string;
       <ul className="divide-y divide-gray-200 rounded-xl bg-white">
         {rows.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-4 p-4">
-            <span className="mr-auto">{row.name}{row.price && `, ৳${row.price}`}</span>
+                       <span className="mr-auto">
+              {row.name}{row.price && `, ৳${row.price}`}{row.is_active === false && ' (not live yet)'}
+            </span>
             {'is_available' in row && (
               <button onClick={() => run(() =>
                 api(`${item}/${row.id}/availability`, 'PATCH', { is_available: !row.is_available }))}>
@@ -87,9 +89,11 @@ function Manager({ list, create, item, fields }: { list: string; create: string;
               </button>
             )}
             <button onClick={() => setEditing(row)}>Edit</button>
-            <button className="text-red-600" onClick={() => {
-              if (confirm(`Delete ${row.name}?`)) run(() => api(`${item}/${row.id}`, 'DELETE'))
-            }}>Delete</button>
+                        {!noDelete && (
+              <button className="text-red-600" onClick={() => {
+                if (confirm(`Delete ${row.name}?`)) run(() => api(`${item}/${row.id}`, 'DELETE'))
+              }}>Delete</button>
+            )}
           </li>
         ))}
       </ul>

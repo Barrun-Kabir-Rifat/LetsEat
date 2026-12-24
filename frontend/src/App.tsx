@@ -11,6 +11,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage'
 import CartPage from './pages/CartPage'
 import MyOrdersPage from './pages/MyOrdersPage'
 import ProfilePage from './pages/ProfilePage'
+import OwnerPage from './pages/OwnerPage'
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
           <Route path="/orders" element={<MyOrdersPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/my-restaurants" element={<OwnerPage />} />
           <Route path="*" element={<p className="p-8">Page not found.</p>} />
           
         </Route>
