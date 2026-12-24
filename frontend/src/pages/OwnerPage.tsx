@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api, getToken } from '../services/api'
 import { Manager } from './AdminPage'
+import AdminOrders from '../components/AdminOrders'
 
 export default function OwnerPage() {
-  const [tab, setTab] = useState('My restaurants')
+  const [tab, setTab] = useState('Orders')
   const [restaurantId, setRestaurantId] = useState('')
   const [restaurants, setRestaurants] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
@@ -20,11 +21,13 @@ export default function OwnerPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <nav className="mb-8 flex flex-wrap gap-2">
-        {['My restaurants', 'Menu'].map((t) => (
+        {['Orders', 'My restaurants', 'Menu'].map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 ${tab === t ? 'bg-orange-600 text-white' : 'bg-white'}`}>{t}</button>
         ))}
       </nav>
+
+      {tab === 'Orders' && <AdminOrders path="/my/orders" />}
 
       {tab === 'My restaurants' && (
         <Manager noDelete list="/my/restaurants" create="/my/restaurants" item="/my/restaurants" fields={[

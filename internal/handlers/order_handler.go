@@ -55,8 +55,8 @@ func (h *OrderHandler) Create(c echo.Context) error {
 	return c.JSON(http.StatusCreated, map[string]int64{"id": id})
 }
 
-func (h *OrderHandler) list(c echo.Context, accountID int64) error {
-	orders, err := h.Repo.List(c.Request().Context(), accountID)
+func (h *OrderHandler) list(c echo.Context, accountID, ownerID int64) error {
+	orders, err := h.Repo.List(c.Request().Context(), accountID, ownerID)
 	if err != nil {
 		log.Print("list orders: ", err)
 		return echo.NewHTTPError(http.StatusInternalServerError, "Could not load orders")
@@ -69,11 +69,20 @@ func (h *OrderHandler) Mine(c echo.Context) error {
 	if accountID == 0 {
 		return echo.NewHTTPError(http.StatusUnauthorized, "Please log in")
 	}
-	return h.list(c, accountID)
+	return h.list(c, accountID, 0)
 }
 
 func (h *OrderHandler) All(c echo.Context) error {
-	return h.list(c, 0)
+	return h.list(c, 0, 0)
+}
+
+// ForOwner lists orders placed at the logged-in owner's restaurants.
+func (h *OrderHandler) ForOwner(c echo.Context) error {
+	ownerID, _ := c.Get("admin_id").(int64)
+	if role, _ := c.Get("admin_role").(string); role != "owner" || ownerID == 0 {
+		return echo.NewHTTPError(http.StatusForbidden, "Owner account required")
+	}
+	return h.list(c, 0, ownerID)
 }
 
 func (h *OrderHandler) UpdateStatus(c echo.Context) error {
@@ -99,3 +108,5 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 	}
 	return c.JSON(http.StatusOK, map[string]string{"message": "Status updated"})
 }
+
+
