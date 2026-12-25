@@ -1,352 +1,250 @@
-# 🍽️ LetsEat -- Restaurant Management Backend API
+# 🍽️ LetsEat
 
-**LetsEat** is a RESTful backend API designed to manage restaurant
-information, food categories, and menu items. The project is built using
-Go (Golang), Echo Framework, and PostgreSQL, following a layered
-architecture to maintain clean, modular, and maintainable code.
+LetsEat is a food ordering web app. Customers browse restaurants, search for dishes and place cash-on-delivery orders. Restaurant owners manage their menus and orders, and admins manage the platform.
 
-The primary goal of this project is to develop a scalable backend system
-that handles restaurant management and food menu operations efficiently.
+The backend is a REST API written in Go, and the frontend is a React single-page app.
 
-------------------------------------------------------------------------
+## Features
 
-## 🚀 Technology Stack
+**Customers**
+- Browse restaurants and menus, and search for food
+- Cart (one restaurant at a time) and cash-on-delivery checkout
+- Order history
+- Profile with contact details and picture (JPG, PNG or WebP, up to 2 MB)
 
-  Technology            Purpose
-  --------------------- ------------------------------------------
-  Go (Golang) 1.24      Backend programming language
-  Echo v4               HTTP web framework
-  PostgreSQL 17         Relational database
-  pgx / pgxpool v5      PostgreSQL driver and connection pooling
-  Docker                Containerization
-  Docker Compose        Multi-container management
-  Postman               API development and testing
-  Git & GitHub/GitLab   Version control
+**Restaurant owners**
+- Register restaurants, which stay hidden until an admin approves them
+- Manage menu items, prices and availability
+- View incoming orders and update their status
 
-------------------------------------------------------------------------
+**Admins**
+- Manage restaurants, categories and menu items
+- View all orders and add other admins
 
-## ✨ Features & Functionalities
+**Accounts and security**
+- Email verification and password reset by email
+- Passwords hashed with bcrypt
+- JWT authentication (24-hour tokens) with logout revocation
+- Role-based access: `admin`, `owner`, `customer`
 
-### 1. Restaurant Management
+## Tech stack
 
--   Create a new restaurant.
--   Retrieve restaurant information.
--   Retrieve individual restaurant details.
--   Update restaurant information.
--   Delete restaurants.
--   Manage restaurant active/inactive status.
--   Support restaurants with the same name at different locations.
+| Area | Technology |
+| --- | --- |
+| Backend | Go 1.26.8, Echo v4, pgx v5 |
+| Database | PostgreSQL 17 |
+| Frontend | React 19, TypeScript, Vite 8, React Router 8, Tailwind CSS 4 |
+| Tooling | Docker, Docker Compose, Oxlint |
 
-### 2. Food Category Management
+## Project structure
 
--   Create food categories.
--   Retrieve all categories.
--   Retrieve individual category details.
--   Update category information.
--   Delete categories.
-
-### 3. Menu Item Management
-
--   Create food menu items.
--   Retrieve all menu items.
--   Retrieve individual menu item details.
--   Update menu item information.
--   Update food item prices.
--   Manage food item availability.
--   Delete menu items.
-
-### 4. Search Functionality
-
--   Search for restaurants and food items.
--   Filter search results based on supported search parameters.
-
-### 5. Health Check
-
--   API health endpoint to verify server availability.
-
-------------------------------------------------------------------------
-
-## 🏗️ Project Architecture
-
-The project follows a layered architecture inspired by Clean
-Architecture principles.
-
-**Request flow:**
-
-`Client → Echo Router → Handler → Service → Repository → PostgreSQL`
-
-Each layer has a separate responsibility:
-
-  Layer          Responsibility
-  -------------- ----------------------------------------
-  Routes         Defines API endpoints and HTTP methods
-  Handlers       Handles HTTP requests and responses
-  Services       Contains business logic and validation
-  Repositories   Handles database operations
-  Models         Defines application data structures
-  Database       Manages PostgreSQL connections
-
-This separation makes the application easier to maintain, test, and
-extend.
-
-------------------------------------------------------------------------
-
-## 📁 Project Structure
-
-``` text
+```text
 LetsEat/
-│
 ├── cmd/
-│   └── api/
-│       └── main.go
-│
+│   ├── api/            # API server and routes
+│   └── create-admin/   # CLI to create an admin account
 ├── internal/
-│   ├── config/
-│   ├── database/
-│   ├── handlers/
-│   ├── models/
-│   ├── repositories/
-│   ├── routes/
-│   └── services/
-│
-├── migrations/
-│   ├── 001_init.sql
-│   └── 002_menu_management.sql
-│
-├── postman/
-│
-├── tests/
-│
-├── .env
-├── .env.example
-├── .gitignore
-├── docker-compose.yml
-├── go.mod
-├── go.sum
-└── README.md
+│   ├── database/       # PostgreSQL connection pool
+│   ├── handlers/       # HTTP handlers
+│   ├── middleware/     # JWT and role checks
+│   ├── models/         # Data structures
+│   ├── repositories/   # Database queries
+│   └── services/       # Business logic and email
+├── migrations/         # SQL schema, applied in order
+├── frontend/           # React app
+├── Dockerfile
+└── docker-compose.yml
 ```
 
-------------------------------------------------------------------------
-
-## ⚙️ Getting Started
+## Getting started
 
 ### Prerequisites
 
-Make sure you have installed:
+- Docker and Docker Compose
+- Go 1.26.8 or later
+- Node.js 22.22 or later, with npm
 
--   Go 1.24 or later
--   Docker and Docker Compose
--   Git
--   Postman
+### 1. Clone
 
-### 1. Clone the Repository
-
-``` bash
+```bash
 git clone https://github.com/Barrun-Kabir-Rifat/LetsEat.git
 cd LetsEat
 ```
 
-### 2. Configure Environment Variables
+### 2. Configure the environment
 
-Create your environment file:
-
-``` bash
+```bash
 cp .env.example .env
 ```
 
-Configure the database and server settings:
+Set these values in `.env`:
 
-``` env
+```env
 DB_HOST=localhost
 DB_PORT=5433
 DB_USER=letseat
-DB_PASSWORD=your_password
+DB_PASSWORD=change_me
 DB_NAME=letseat_db
 DB_SSLMODE=disable
-
 SERVER_PORT=8080
+
+# Generate your own: openssl rand -base64 32
+JWT_SECRET=
+
+# Required by docker-compose.yml, any non-empty value works
+API_USERNAME=unused
+API_PASSWORD=unused
+
+# Gmail account and app password, used to send email
+SMTP_USER=
+SMTP_PASSWORD=
+
+# Base URL of the frontend, used in email links
+APP_URL=http://localhost:5173
 ```
 
-**Note:** Never commit your actual `.env` file or database credentials
-to GitHub.
+### 3. Start the backend
 
-### 3. Start PostgreSQL Using Docker Compose
-
-``` bash
-docker compose up -d
+```bash
+docker compose up -d --build
 ```
 
-Check running containers:
+This starts PostgreSQL (on host port `5433`) and the API (on `http://localhost:8080`). The migrations run automatically when the database volume is first created.
 
-``` bash
-docker compose ps
+Check that it is running:
+
+```bash
+curl http://localhost:8080/api/v1/health
 ```
 
-### 4. Run Database Migrations
+### 4. Create the first admin
 
-Apply the SQL migration files in order:
+With the database running, load `.env` into your shell and run the CLI:
 
-1.  `migrations/001_init.sql`
-2.  `migrations/002_menu_management.sql`
-
-### 5. Install Go Dependencies
-
-``` bash
-go mod tidy
+```bash
+set -a; source .env; set +a
+go run ./cmd/create-admin
 ```
 
-### 6. Run the Application
+### 5. Start the frontend
 
-``` bash
-go run ./cmd/api
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-The API server will be available at:
+Open `http://localhost:5173`. The dev server forwards `/api` requests to port 8080.
 
-``` text
-http://localhost:8080
+Add at least one category from **Manage → Categories** before creating menu items.
+
+### Running the API without Docker
+
+```bash
+docker compose up -d postgres
+set -a; source .env; set +a
+go run ./cmd/api            # use --port=9000 to change the port
 ```
 
-------------------------------------------------------------------------
+The API reads environment variables directly and does not load `.env` itself. The port is set by the `--port` flag, not `SERVER_PORT`. If you change it, update the proxy in `frontend/vite.config.ts` too.
 
-## 🐳 Docker
+### Email setup
 
-LetsEat uses Docker to run PostgreSQL in an isolated container
-environment.
+New customer and owner accounts must verify their email before logging in, so set `SMTP_USER` and `SMTP_PASSWORD`. For local testing without email, verify an account by hand:
 
-The PostgreSQL configuration includes:
-
--   PostgreSQL 17 image.
--   Persistent database storage using Docker volumes.
--   Environment-based database configuration.
--   Health checks using `pg_isready`.
--   Port mapping from host port `5433` to container port `5432`.
-
-Docker Compose is used to manage the container lifecycle.
-
-------------------------------------------------------------------------
-
-## 🔌 API Health Check
-
-**Endpoint:**
-
-``` http
-GET /api/v1/health
+```bash
+docker compose exec postgres psql -U letseat -d letseat_db \
+  -c "UPDATE admins SET email_verified = TRUE WHERE username = 'your_username';"
 ```
 
-**Base URL:**
+## API reference
 
-``` text
-http://localhost:8080
+All paths start with `/api/v1`. Protected routes need the header `Authorization: Bearer <token>`.
+
+### Accounts and profile
+
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | `/register` | Public |
+| POST | `/admin/login` (all roles) | Public |
+| POST | `/admin/logout` | Logged in |
+| POST | `/admin/register` | Admin |
+| POST | `/verify-email` | Public |
+| POST | `/forgot-password` | Public |
+| POST | `/reset-password` | Public |
+| GET, PUT | `/me` | Logged in |
+| POST | `/me/avatar` | Logged in |
+
+### Restaurants and categories
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/restaurants`, `/restaurants/:id` | Public |
+| GET | `/restaurants/search?name=` | Public |
+| POST | `/restaurants` | Admin |
+| PUT, DELETE | `/restaurants/:id` | Admin |
+| GET | `/categories`, `/categories/:id` | Public |
+| POST | `/categories` | Admin |
+| PUT, DELETE | `/categories/:id` | Admin |
+| GET, POST | `/my/restaurants` | Logged in (creating needs the owner role) |
+| PUT | `/my/restaurants/:id` | Owner |
+
+### Menu items
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/restaurants/:id/menu-items` | Public |
+| GET | `/menu-items/:id` | Public |
+| GET | `/menu-items/search` | Public |
+| POST | `/restaurants/:id/menu-items` | Admin or owning owner |
+| PUT, DELETE | `/menu-items/:id` | Admin or owning owner |
+| PATCH | `/menu-items/:id/price` | Admin or owning owner |
+| PATCH | `/menu-items/:id/availability` | Admin or owning owner |
+
+Menu search accepts `name`, `category_id`, `restaurant_id` and `available` (defaults to `true`).
+
+### Orders
+
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | `/orders` | Logged in |
+| GET | `/orders/mine` | Logged in |
+| GET | `/orders` | Admin |
+| GET | `/my/orders` | Owner |
+| PATCH | `/orders/:id/status` | Admin or owning owner |
+
+Order statuses: `pending`, `preparing`, `delivering`, `delivered`, `cancelled`.
+
+Example order:
+
+```json
+{
+  "restaurant_id": 1,
+  "phone": "01700000000",
+  "address": "House 1, Road 2, Dhaka",
+  "items": [{ "menu_item_id": 3, "quantity": 2 }]
+}
 ```
 
-Use Postman to send requests and inspect API responses.
+## Development
 
-------------------------------------------------------------------------
-
-## 🧪 API Testing
-
-Postman is used for testing the REST API.
-
-The project includes testing for:
-
--   Restaurant CRUD operations.
--   Category CRUD operations.
--   Menu item CRUD operations.
--   Price and availability updates.
--   Search functionality.
--   API health checks.
-
-------------------------------------------------------------------------
-
-## 🗄️ Database
-
-LetsEat uses PostgreSQL as its primary relational database.
-
-The database currently includes the following major entities:
-
-  Entity        Description
-  ------------- ----------------------------------------------------
-  Restaurants   Stores restaurant information
-  Categories    Stores food categories
-  Menu Items    Stores food item details, prices, and availability
-
-Database migrations are maintained in the `migrations/` directory.
-
-------------------------------------------------------------------------
-
-## 🛠️ Development Commands
-
-Run the application:
-
-``` bash
-go run ./cmd/api
-```
-
-Format Go source files:
-
-``` bash
+```bash
 go fmt ./...
+go vet ./...
+
+cd frontend
+npm run lint
+npm run build
 ```
 
-Update dependencies:
+Stop the containers with `docker compose down`. Adding `-v` also **deletes all database data**.
 
-``` bash
-go mod tidy
+Migrations only run automatically on an empty database. Apply any new migration to an existing one by hand:
+
+```bash
+docker compose exec -T postgres psql -U letseat -d letseat_db < migrations/NEW_FILE.sql
 ```
 
-Run tests:
+## Author
 
-``` bash
-go test ./...
-```
-
-Check Docker containers:
-
-``` bash
-docker compose ps
-```
-
-Stop Docker containers:
-
-``` bash
-docker compose down
-```
-
-Stop containers and remove database volumes (this deletes persisted
-database data):
-
-``` bash
-docker compose down -v
-```
-
-------------------------------------------------------------------------
-
-## 🔮 Future Improvements
-
-Potential improvements planned for future development:
-
--   User authentication and authorization using JWT.
--   Role-based access control.
--   Restaurant owner and customer management.
--   Order management.
--   Food cart functionality.
--   Payment integration.
--   Advanced search and filtering.
--   API documentation using Swagger/OpenAPI.
--   Automated unit and integration testing.
--   Production-ready Docker deployment.
-
-------------------------------------------------------------------------
-
-## 👨‍💻 Author
-
-**Barrun Kabir Rifat**
-
--   GitHub: [Barrun-Kabir-Rifat](https://github.com/Barrun-Kabir-Rifat)
--   Project: [LetsEat](https://github.com/Barrun-Kabir-Rifat/LetsEat)
-
-------------------------------------------------------------------------
-
-*LetsEat -- Building a structured and scalable restaurant management
-backend with Go.*
+**Barrun Kabir Rifat** · [GitHub](https://github.com/Barrun-Kabir-Rifat)
