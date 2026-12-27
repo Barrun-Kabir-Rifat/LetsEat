@@ -1,22 +1,40 @@
 import { useEffect, useState } from 'react'
+import { api } from '../services/api'
 
 const time = (value: string) =>
   new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-export default function OrderTimeline({ order }: { order: any }) {
+export default function OrderTimeline({ order, customer }: { order: any; customer?: boolean }) {
   const [now, setNow] = useState(Date.now)
-  const waiting = order.status === 'pending' && Boolean(order.expires_at)
+  const [message, setMessage] = useState('')
+  const finished = order.status === 'delivered' || order.status === 'cancelled'
 
   useEffect(() => {
-    if (!waiting) return
+    if (finished) return
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
-  }, [waiting])
+  }, [finished])
 
-  const left = waiting
-    ? Math.max(0, Math.floor((Date.parse(order.expires_at) - now) / 1000))
-    : 0
-  const unpaid = order.payment_method === 'online' && order.payment_status === 'unpaid'
+  const deadline = order.status === 'pending' ? order.expires_at : order.due_at
+  const left = !finished && deadline
+    ? Math.floor((Date.parse(deadline) - now) / 1000)
+    : null
+  const late = left !== null && left < 0
+
+  async function cancel() {
+    if (!confirm('Cancel this late order?')) return
+    try {
+      await api(`/orders/${order.id}/cancel`, 'POST')
+      setMessage('Order cancelled')
+    } catch (e) {
+      setMessage((e as Error).message)
+    }
+  }
+
+  const money: Record<string, string> = {
+    paid: order.status === 'delivered' ? 'Payment released to restaurant' : 'Payment held',
+    refunded: 'Payment refunded',
+  }
 
   return (
     <div className="my-3">
@@ -29,14 +47,27 @@ export default function OrderTimeline({ order }: { order: any }) {
           </li>
         ))}
       </ol>
-      {waiting && (
-        <p className="text-orange-600">
-          {left === 0
-            ? 'Time is up. Cancelling…'
-            : `${unpaid ? 'Waiting for payment' : 'Waiting for the restaurant to accept'}: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+      {left !== null && (
+        <p className={late ? 'text-red-600' : 'text-orange-600'}>
+          {late
+            ? 'This step is late'
+            : `Time left: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
         </p>
       )}
-      {order.payment_status === 'refunded' && <p>Payment refunded (demo)</p>}
+      {order.payment_method === 'online' && money[order.payment_status] && (
+        <p>{money[order.payment_status]} (demo)</p>
+      )}
+      {customer && !finished && (
+        <p className="my-2">
+          Delivery code: <strong>{order.delivery_code}</strong>. Share it only after you get your food.
+        </p>
+      )}
+      {customer && late && order.status !== 'pending' && (
+        <button onClick={cancel} className="rounded-lg border border-red-600 px-4 py-2 text-red-600">
+          Cancel order{order.payment_status === 'paid' && ' and refund'}
+        </button>
+      )}
+      {message && <p>{message}</p>}
     </div>
   )
 }

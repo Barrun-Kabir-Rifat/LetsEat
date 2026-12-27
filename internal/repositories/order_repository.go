@@ -84,7 +84,8 @@ func (r *OrderRepository) List(
 		`SELECT o.id, a.username, o.restaurant_id, r.name, o.phone, o.address,
 			o.total::text, o.status, o.cancel_reason, o.payment_method,
 			o.payment_status, COALESCE(o.transaction_id, ''), o.expires_at,
-			o.created_at,
+						o.created_at, o.due_at,
+			CASE WHEN $1::bigint <> 0 THEN o.delivery_code ELSE '' END,
 			(SELECT json_agg(json_build_object(
 				'menu_item_id', COALESCE(i.menu_item_id, 0), 'name', i.name,
 				'price', i.price::text, 'quantity', i.quantity) ORDER BY i.id)
@@ -110,7 +111,7 @@ func (r *OrderRepository) List(
 		err := row.Scan(&o.ID, &o.Username, &o.RestaurantID, &o.RestaurantName,
 			&o.Phone, &o.Address, &o.Total, &o.Status, &o.CancelReason,
 			&o.PaymentMethod, &o.PaymentStatus, &o.TransactionID, &o.ExpiresAt,
-			&o.CreatedAt, &o.Items, &o.Events)
+			&o.CreatedAt, &o.DueAt, &o.DeliveryCode, &o.Items, &o.Events)
 		return o, err
 	})
 }

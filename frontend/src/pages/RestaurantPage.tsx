@@ -158,6 +158,13 @@ function RestaurantDetails({ id }: { id: string }) {
         </div>
 
       </main>
+            {cart.items.length > 0 && (
+        <Link to="/cart"
+          className="fixed inset-x-4 bottom-4 mx-auto flex max-w-xl justify-between rounded-xl bg-orange-600 p-4 font-semibold text-white shadow-lg">
+          <span>{cart.items.reduce((n, i) => n + i.quantity, 0)} items in cart</span>
+          <span>Checkout ৳{cart.items.reduce((n, i) => n + Number(i.price) * i.quantity, 0).toFixed(2)}</span>
+        </Link>
+      )}
     </div>
   )
 }

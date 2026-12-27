@@ -96,6 +96,7 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 	var req struct {
 		Status string `json:"status"`
 		Reason string `json:"reason"`
+		Code   string `json:"code"`
 	}
 	statuses := []string{"preparing", "delivering", "delivered", "cancelled"}
 	if err := c.Bind(&req); err != nil || !slices.Contains(statuses, req.Status) {
@@ -105,7 +106,13 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 	if req.Status == "cancelled" && (req.Reason == "" || len([]rune(req.Reason)) > 300) {
 		return echo.NewHTTPError(http.StatusBadRequest, "Give a reason of up to 300 characters")
 	}
+    
 
+		if role, _ := c.Get("admin_role").(string); role != "admin" &&
+		req.Status == "delivered" && !h.codeMatches(c, id, req.Code) {
+		return echo.NewHTTPError(http.StatusBadRequest, "Wrong delivery code, or too many tries")
+	}
+	
 	changed, err := h.Repo.UpdateStatus(c.Request().Context(), id, req.Status, req.Reason)
 	if err != nil {
 		log.Print("update order: ", err)

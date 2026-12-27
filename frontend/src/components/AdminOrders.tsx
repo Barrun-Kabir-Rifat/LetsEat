@@ -26,8 +26,13 @@ export default function AdminOrders({ path = '/orders' }: { path?: string }) {
       reason = prompt('Why are you cancelling this order?')?.trim() ?? ''
       if (!reason) return
     }
+        let code = ''
+    if (status === 'delivered' && path !== '/orders') {
+      code = prompt('Enter the customer’s 4-digit delivery code')?.trim() ?? ''
+      if (!code) return
+    }
     try {
-      await api(`/orders/${id}/status`, 'PATCH', { status, reason })
+      await api(`/orders/${id}/status`, 'PATCH', { status, reason, code })
       await load()
     } catch (e) {
       setError((e as Error).message)
