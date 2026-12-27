@@ -119,6 +119,8 @@ func main() {
 	api.GET("/orders", orderHandler.All, admin...)
 	api.GET("/my/orders", orderHandler.ForOwner, loggedIn)
 	api.PATCH("/orders/:id/status", orderHandler.UpdateStatus, ownOrder...)
+	api.POST("/orders/:id/pay", orderHandler.Pay, loggedIn)
+	api.POST("/orders/:id/cancel", orderHandler.CancelLate, loggedIn)
 
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{

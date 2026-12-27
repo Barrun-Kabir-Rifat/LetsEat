@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { api, getToken } from '../services/api'
 import OrderTimeline from '../components/OrderTimeline'
 
@@ -39,7 +39,10 @@ export default function MyOrdersPage() {
               <li key={index}>{i.quantity} × {i.name} (৳{i.price})</li>
             ))}
           </ul>
-                    <OrderTimeline order={o} />
+                             <OrderTimeline order={o} customer />
+                              {o.payment_method === 'online' && o.payment_status === 'unpaid' && o.status === 'pending' && (
+            <Link to={`/pay/${o.id}`} className="text-orange-600">Pay now</Link>
+          )}
           <p className="font-bold">Total: ৳{o.total}</p>
           <p className="text-gray-500">{o.address}, {o.phone}</p>
         </div>
