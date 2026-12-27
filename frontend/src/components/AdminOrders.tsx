@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../services/api'
-
+import OrderTimeline from './OrderTimeline'
 const statuses = ['pending', 'preparing', 'delivering', 'delivered', 'cancelled']
 
 export default function AdminOrders({ path = '/orders' }: { path?: string }) {
@@ -20,9 +20,14 @@ export default function AdminOrders({ path = '/orders' }: { path?: string }) {
     return () => clearInterval(timer)
   }, [load])
 
-  async function changeStatus(id: number, status: string) {
+    async function changeStatus(id: number, status: string) {
+    let reason = ''
+    if (status === 'cancelled') {
+      reason = prompt('Why are you cancelling this order?')?.trim() ?? ''
+      if (!reason) return
+    }
     try {
-      await api(`/orders/${id}/status`, 'PATCH', { status })
+      await api(`/orders/${id}/status`, 'PATCH', { status, reason })
       await load()
     } catch (e) {
       setError((e as Error).message)
@@ -47,6 +52,7 @@ export default function AdminOrders({ path = '/orders' }: { path?: string }) {
           <ul className="my-2">
             {o.items?.map((i: any, index: number) => <li key={index}>{i.quantity} × {i.name}</li>)}
           </ul>
+                    <OrderTimeline order={o} />
           <p className="font-bold">Total: ৳{o.total}</p>
         </div>
       ))}

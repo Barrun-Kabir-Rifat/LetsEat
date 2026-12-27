@@ -23,7 +23,7 @@ func NewOrderRepository(db *pgxpool.Pool) *OrderRepository {
 func (r *OrderRepository) Create(
 	ctx context.Context,
 	accountID, restaurantID int64,
-	phone, address string,
+	phone, address, paymentMethod string,
 	items []models.OrderItem,
 ) (int64, error) {
 	tx, err := r.DB.Begin(ctx)
@@ -32,12 +32,16 @@ func (r *OrderRepository) Create(
 	}
 	defer tx.Rollback(ctx)
 
+	// online orders get 15 minutes to pay; cash orders 5 minutes to be accepted
 	var orderID int64
-	// total is temporary until the dishes are added
 	err = tx.QueryRow(ctx,
-		`INSERT INTO orders (account_id, restaurant_id, phone, address, total)
-		 VALUES ($1, $2, $3, $4, 1) RETURNING id`,
-		accountID, restaurantID, phone, address).Scan(&orderID)
+		`INSERT INTO orders (account_id, restaurant_id, phone, address, total,
+			payment_method, expires_at)
+		 VALUES ($1, $2, $3, $4, 1, $5::text,
+			NOW() + CASE WHEN $5::text = 'online'
+				THEN INTERVAL '15 minutes' ELSE INTERVAL '5 minutes' END)
+		 RETURNING id`,
+		accountID, restaurantID, phone, address, paymentMethod).Scan(&orderID)
 	if err != nil {
 		return 0, err
 	}
@@ -70,7 +74,6 @@ func (r *OrderRepository) Create(
 	return orderID, tx.Commit(ctx)
 }
 
-// List returns one customer's orders, or every order when accountID is 0.
 // List returns orders. Pass accountID for one customer's orders,
 // ownerID for one owner's restaurants, or 0 for both to get everything.
 func (r *OrderRepository) List(
@@ -79,16 +82,23 @@ func (r *OrderRepository) List(
 ) ([]models.Order, error) {
 	rows, err := r.DB.Query(ctx,
 		`SELECT o.id, a.username, o.restaurant_id, r.name, o.phone, o.address,
-			o.total::text, o.status, o.created_at,
+			o.total::text, o.status, o.cancel_reason, o.payment_method,
+			o.payment_status, COALESCE(o.transaction_id, ''), o.expires_at,
+			o.created_at,
 			(SELECT json_agg(json_build_object(
 				'menu_item_id', COALESCE(i.menu_item_id, 0), 'name', i.name,
 				'price', i.price::text, 'quantity', i.quantity) ORDER BY i.id)
-			 FROM order_items i WHERE i.order_id = o.id)
+			 FROM order_items i WHERE i.order_id = o.id),
+			(SELECT json_agg(json_build_object(
+				'status', e.status, 'note', e.note,
+				'created_at', e.created_at) ORDER BY e.id)
+			 FROM order_events e WHERE e.order_id = o.id)
 		 FROM orders o
 		 JOIN admins a ON a.id = o.account_id
 		 JOIN restaurants r ON r.id = o.restaurant_id
 		 WHERE ($1::bigint = 0 OR o.account_id = $1)
-		   AND ($2::bigint = 0 OR r.owner_id = $2)
+		   AND ($2::bigint = 0 OR (r.owner_id = $2
+		        AND (o.payment_method = 'cod' OR o.payment_status <> 'unpaid')))
 		 ORDER BY o.created_at DESC`,
 		accountID, ownerID)
 	if err != nil {
@@ -98,21 +108,46 @@ func (r *OrderRepository) List(
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Order, error) {
 		var o models.Order
 		err := row.Scan(&o.ID, &o.Username, &o.RestaurantID, &o.RestaurantName,
-			&o.Phone, &o.Address, &o.Total, &o.Status, &o.CreatedAt, &o.Items)
+			&o.Phone, &o.Address, &o.Total, &o.Status, &o.CancelReason,
+			&o.PaymentMethod, &o.PaymentStatus, &o.TransactionID, &o.ExpiresAt,
+			&o.CreatedAt, &o.Items, &o.Events)
 		return o, err
 	})
 }
 
+// UpdateStatus only moves an order forward or cancels it.
+// Delivered and cancelled orders are locked.
 func (r *OrderRepository) UpdateStatus(
 	ctx context.Context,
 	orderID int64,
-	status string,
+	status, reason string,
 ) (bool, error) {
 	result, err := r.DB.Exec(ctx,
-		`UPDATE orders SET status = $2 WHERE id = $1`,
-		orderID, status)
+		`UPDATE orders SET status = $2::text,
+			cancel_reason = CASE WHEN $2::text = 'cancelled' THEN $3::text ELSE '' END
+		 WHERE id = $1
+		   AND status NOT IN ('delivered', 'cancelled')
+		   AND ($2::text = 'cancelled' OR (
+			array_position(ARRAY['pending','preparing','delivering','delivered'], $2::text)
+			> array_position(ARRAY['pending','preparing','delivering','delivered'], status::text)
+			AND (payment_method = 'cod' OR payment_status = 'paid')
+			AND (status <> 'pending' OR expires_at IS NULL OR expires_at > NOW())))`,
+		orderID, status, reason)
 	if err != nil {
 		return false, err
 	}
 	return result.RowsAffected() == 1, nil
+}
+
+// CancelExpired cancels pending orders whose time has run out.
+func (r *OrderRepository) CancelExpired(ctx context.Context) error {
+	_, err := r.DB.Exec(ctx,
+		`UPDATE orders SET status = 'cancelled',
+			cancel_reason = CASE
+				WHEN payment_method = 'online' AND payment_status = 'unpaid'
+				THEN 'Payment was not completed in time'
+				ELSE 'The restaurant did not accept within 5 minutes'
+			END
+		 WHERE status = 'pending' AND expires_at <= NOW()`)
+	return err
 }
