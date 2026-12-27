@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { api, getToken } from '../services/api'
+import OrderTimeline from '../components/OrderTimeline'
+
 
 export default function MyOrdersPage() {
   const [orders, setOrders] = useState<any[] | null>(null)
@@ -37,6 +39,7 @@ export default function MyOrdersPage() {
               <li key={index}>{i.quantity} × {i.name} (৳{i.price})</li>
             ))}
           </ul>
+                    <OrderTimeline order={o} />
           <p className="font-bold">Total: ৳{o.total}</p>
           <p className="text-gray-500">{o.address}, {o.phone}</p>
         </div>

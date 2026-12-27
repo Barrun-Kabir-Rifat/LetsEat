@@ -23,6 +23,7 @@ func (h *OrderHandler) Create(c echo.Context) error {
 		Phone        string             `json:"phone"`
 		Address      string             `json:"address"`
 		Items        []models.OrderItem `json:"items"`
+		PaymentMethod string `json:"payment_method"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request body")
@@ -41,10 +42,12 @@ func (h *OrderHandler) Create(c echo.Context) error {
 			return echo.NewHTTPError(http.StatusBadRequest, "Quantity must be 1 to 50")
 		}
 	}
-
+    	if req.PaymentMethod != "online" {
+		req.PaymentMethod = "cod"
+	}
 	accountID, _ := c.Get("admin_id").(int64)
 	id, err := h.Repo.Create(c.Request().Context(),
-		accountID, req.RestaurantID, req.Phone, req.Address, req.Items)
+		accountID, req.RestaurantID, req.Phone, req.Address, req.PaymentMethod, req.Items)
 	if errors.Is(err, repositories.ErrItemUnavailable) {
 		return echo.NewHTTPError(http.StatusConflict, err.Error())
 	}
@@ -92,21 +95,25 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 	}
 	var req struct {
 		Status string `json:"status"`
+		Reason string `json:"reason"`
 	}
-	statuses := []string{"pending", "preparing", "delivering", "delivered", "cancelled"}
+	statuses := []string{"preparing", "delivering", "delivered", "cancelled"}
 	if err := c.Bind(&req); err != nil || !slices.Contains(statuses, req.Status) {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid status")
 	}
+	req.Reason = strings.TrimSpace(req.Reason)
+	if req.Status == "cancelled" && (req.Reason == "" || len([]rune(req.Reason)) > 300) {
+		return echo.NewHTTPError(http.StatusBadRequest, "Give a reason of up to 300 characters")
+	}
 
-	found, err := h.Repo.UpdateStatus(c.Request().Context(), id, req.Status)
+	changed, err := h.Repo.UpdateStatus(c.Request().Context(), id, req.Status, req.Reason)
 	if err != nil {
 		log.Print("update order: ", err)
 		return echo.NewHTTPError(http.StatusInternalServerError, "Could not update order")
 	}
-	if !found {
-		return echo.NewHTTPError(http.StatusNotFound, "Order not found")
+	if !changed {
+		return echo.NewHTTPError(http.StatusConflict,
+			"This change isn't allowed. The order may be finished, expired or unpaid")
 	}
 	return c.JSON(http.StatusOK, map[string]string{"message": "Status updated"})
 }
-
-

@@ -6,6 +6,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
+	"context"
 
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/database"
 	"github.com/Barrun-Kabir-Rifat/letseat/internal/handlers"
@@ -44,7 +46,17 @@ func main() {
 		services.NewMenuItemService(repositories.NewMenuItemRepository(db)))
 	searchHandler := handlers.NewSearchHandler(
 		services.NewSearchService(repositories.NewSearchRepository(db)))
+
 	orderHandler := &handlers.OrderHandler{Repo: repositories.NewOrderRepository(db)}
+		// cancel orders that ran out of time
+	go func() {
+		for range time.Tick(15 * time.Second) {
+			if err := orderHandler.Repo.CancelExpired(context.Background()); err != nil {
+				log.Print("cancel expired orders: ", err)
+			}
+		}
+	}()
+	
 	profileHandler := &handlers.ProfileHandler{DB: db}
 	owner := &handlers.OwnerHandler{DB: db}
 
