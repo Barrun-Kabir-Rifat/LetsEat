@@ -122,6 +122,15 @@ func main() {
 	api.POST("/orders/:id/pay", orderHandler.Pay, loggedIn)
 	api.POST("/orders/:id/cancel", orderHandler.CancelLate, loggedIn)
 
+
+		api.GET("/charges", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]int{
+			"delivery": repositories.DeliveryCharge,
+			"percent":  repositories.ServicePercent,
+			"platform": repositories.PlatformFee,
+		})
+	})
+	
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",

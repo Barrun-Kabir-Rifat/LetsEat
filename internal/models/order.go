@@ -34,4 +34,7 @@ type Order struct {
 	Events         []OrderEvent `json:"events"`
 	DueAt          *time.Time   `json:"due_at"`
 	DeliveryCode   string       `json:"delivery_code"`
+	DeliveryCharge string       `json:"delivery_charge"`
+	ServiceCharge  string       `json:"service_charge"`
+	PlatformFee    string       `json:"platform_fee"`
 }

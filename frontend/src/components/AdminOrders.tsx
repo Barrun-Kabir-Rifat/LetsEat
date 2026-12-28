@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../services/api'
 import OrderTimeline from './OrderTimeline'
+import { Link } from 'react-router'
+
 const statuses = ['pending', 'preparing', 'delivering', 'delivered', 'cancelled']
 
 export default function AdminOrders({ path = '/orders' }: { path?: string }) {
@@ -59,6 +61,9 @@ export default function AdminOrders({ path = '/orders' }: { path?: string }) {
           </ul>
                     <OrderTimeline order={o} />
           <p className="font-bold">Total: ৳{o.total}</p>
+                    {o.payment_status !== 'unpaid' && (
+            <Link to={`/invoice/${o.id}`} className="text-orange-600">View invoice</Link>
+          )}
         </div>
       ))}
     </>

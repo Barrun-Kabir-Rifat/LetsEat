@@ -15,6 +15,11 @@ export default function CartPage() {
   const [method, setMethod] = useState('cod')
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
+  const [charges, setCharges] = useState({ delivery: 0, percent: 0, platform: 0 })
+
+  useEffect(() => {
+    api('/charges').then(setCharges).catch((e) => setMessage(e.message))
+  }, [])
 
   // fill in saved details from the profile
   useEffect(() => {
@@ -52,7 +57,23 @@ export default function CartPage() {
     }
   }
 
-  const total = cart.items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0).toFixed(2)
+  const food = cart.items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0)
+  const service = Math.round(food * charges.percent) / 100
+  const total = (food + charges.delivery + service + charges.platform).toFixed(2)
+
+  const summary = (
+    <div className="mb-4 rounded-lg bg-white p-4">
+      <p className="flex justify-between"><span>Food</span><span>৳{food.toFixed(2)}</span></p>
+      <p className="flex justify-between"><span>Delivery charge</span><span>৳{charges.delivery.toFixed(2)}</span></p>
+      <p className="flex justify-between">
+        <span>Service charge ({charges.percent}%)</span><span>৳{service.toFixed(2)}</span>
+      </p>
+      <p className="flex justify-between"><span>Platform fee</span><span>৳{charges.platform.toFixed(2)}</span></p>
+      <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-bold">
+        <span>Total</span><span>৳{total}</span>
+      </p>
+    </div>
+  )
 
   if (cart.items.length === 0) {
     return <p className="p-8">Your cart is empty. <Link to="/" className="text-orange-600">Browse restaurants</Link></p>
@@ -68,6 +89,8 @@ export default function CartPage() {
         ))}
       </ol>
 
+      {message && <p className="mb-4 text-red-600">{message}</p>}
+
       {step === 0 && (
         <>
           <ul className="mb-4 divide-y divide-gray-200 rounded-xl bg-white">
@@ -82,7 +105,7 @@ export default function CartPage() {
               </li>
             ))}
           </ul>
-          <p className="mb-4 text-right text-xl font-bold">Total: ৳{total}</p>
+          {summary}
           {getToken()
             ? <button onClick={() => setStep(1)} className={button}>Continue to delivery</button>
             : <Link to="/login" className="text-orange-600">Log in to continue</Link>}
@@ -105,12 +128,12 @@ export default function CartPage() {
       {step === 2 && (
         <div className="space-y-3">
           <p>Deliver to: {details.address}, {details.phone}</p>
+          {summary}
           {[['cod', 'Cash on delivery'], ['online', 'Pay online (demo)']].map(([value, label]) => (
             <label key={value} className="block rounded-lg border border-gray-300 bg-white p-4">
               <input type="radio" checked={method === value} onChange={() => setMethod(value)} /> {label}
             </label>
           ))}
-          {message && <p className="text-red-600">{message}</p>}
           <button onClick={placeOrder} disabled={sending} className={button}>
             {method === 'online' ? 'Continue to pay' : 'Place order'} ৳{total}
           </button>
