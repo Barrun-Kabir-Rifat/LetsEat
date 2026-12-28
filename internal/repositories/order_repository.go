@@ -63,11 +63,17 @@ func (r *OrderRepository) Create(
 		}
 	}
 
-	_, err = tx.Exec(ctx,
-		`UPDATE orders SET total =
-			(SELECT SUM(price * quantity) FROM order_items WHERE order_id = $1)
+		_, err = tx.Exec(ctx,
+		`UPDATE orders SET
+			delivery_charge = $2::numeric,
+			service_charge = ROUND(s.food * $3::numeric / 100, 2),
+			platform_fee = $4::numeric,
+			total = s.food + $2::numeric
+				+ ROUND(s.food * $3::numeric / 100, 2) + $4::numeric
+		 FROM (SELECT SUM(price * quantity) AS food
+		       FROM order_items WHERE order_id = $1) s
 		 WHERE id = $1`,
-		orderID)
+		orderID, DeliveryCharge, ServicePercent, PlatformFee)
 	if err != nil {
 		return 0, err
 	}
@@ -82,7 +88,7 @@ func (r *OrderRepository) List(
 ) ([]models.Order, error) {
 	rows, err := r.DB.Query(ctx,
 		`SELECT o.id, a.username, o.restaurant_id, r.name, o.phone, o.address,
-			o.total::text, o.status, o.cancel_reason, o.payment_method,
+			o.total::text, o.delivery_charge::text, o.service_charge::text, o.platform_fee::text, o.status, o.cancel_reason, o.payment_method,
 			o.payment_status, COALESCE(o.transaction_id, ''), o.expires_at,
 						o.created_at, o.due_at,
 			CASE WHEN $1::bigint <> 0 THEN o.delivery_code ELSE '' END,
@@ -109,7 +115,7 @@ func (r *OrderRepository) List(
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Order, error) {
 		var o models.Order
 		err := row.Scan(&o.ID, &o.Username, &o.RestaurantID, &o.RestaurantName,
-			&o.Phone, &o.Address, &o.Total, &o.Status, &o.CancelReason,
+			&o.Phone, &o.Address, &o.Total, &o.DeliveryCharge, &o.ServiceCharge, &o.PlatformFee, &o.Status, &o.CancelReason,
 			&o.PaymentMethod, &o.PaymentStatus, &o.TransactionID, &o.ExpiresAt,
 			&o.CreatedAt, &o.DueAt, &o.DeliveryCode, &o.Items, &o.Events)
 		return o, err

@@ -43,6 +43,9 @@ export default function MyOrdersPage() {
                               {o.payment_method === 'online' && o.payment_status === 'unpaid' && o.status === 'pending' && (
             <Link to={`/pay/${o.id}`} className="text-orange-600">Pay now</Link>
           )}
+                    {o.payment_status !== 'unpaid' && (
+            <Link to={`/invoice/${o.id}`} className="block text-orange-600">View invoice</Link>
+          )}
           <p className="font-bold">Total: ৳{o.total}</p>
           <p className="text-gray-500">{o.address}, {o.phone}</p>
         </div>

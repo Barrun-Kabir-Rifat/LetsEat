@@ -112,7 +112,7 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 		req.Status == "delivered" && !h.codeMatches(c, id, req.Code) {
 		return echo.NewHTTPError(http.StatusBadRequest, "Wrong delivery code, or too many tries")
 	}
-	
+
 	changed, err := h.Repo.UpdateStatus(c.Request().Context(), id, req.Status, req.Reason)
 	if err != nil {
 		log.Print("update order: ", err)
@@ -121,6 +121,9 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 	if !changed {
 		return echo.NewHTTPError(http.StatusConflict,
 			"This change isn't allowed. The order may be finished, expired or unpaid")
+	}
+		if req.Status == "delivered" {
+		h.emailInvoice(id, "cod")
 	}
 	return c.JSON(http.StatusOK, map[string]string{"message": "Status updated"})
 }
