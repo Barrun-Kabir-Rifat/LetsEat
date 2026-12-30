@@ -3,6 +3,8 @@ import { Navigate } from 'react-router'
 import { api, getToken } from '../services/api'
 import { Manager } from './AdminPage'
 import AdminOrders from '../components/AdminOrders'
+import DailyReport from '../components/DailyReport'
+
 
 export default function OwnerPage() {
   const [tab, setTab] = useState('Orders')
@@ -21,13 +23,14 @@ export default function OwnerPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <nav className="mb-8 flex flex-wrap gap-2">
-        {['Orders', 'My restaurants', 'Menu'].map((t) => (
+        {['Orders','Report', 'My restaurants', 'Menu'].map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 ${tab === t ? 'bg-orange-600 text-white' : 'bg-white'}`}>{t}</button>
         ))}
       </nav>
 
       {tab === 'Orders' && <AdminOrders path="/my/orders" />}
+      {tab === 'Report' && <DailyReport owner />}
 
       {tab === 'My restaurants' && (
         <Manager noDelete list="/my/restaurants" create="/my/restaurants" item="/my/restaurants" fields={[

@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  header, nav, button, select, input {
+    display: none !important;
+  }
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  table {
+    font-size: 9px !important;
+    white-space: normal !important;
+  }
+  th, td {
+    padding: 4px !important;
+  }
+}
