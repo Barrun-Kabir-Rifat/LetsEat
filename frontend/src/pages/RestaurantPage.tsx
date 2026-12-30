@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router'
 import type { Restaurant } from '../types/restaurant'
 import type { MenuItem } from '../types/menuItem'
+import { Photo } from '../components/Photo'
 //import { addToCart } from '../services/cart'
 import { addToCart, getCart, saveCart } from '../services/cart'
 
@@ -84,6 +85,7 @@ function RestaurantDetails({ id }: { id: string }) {
         </Link>
 
         <section className="mt-6 rounded-2xl bg-white p-8 shadow-sm">
+          <Photo path={`/restaurants/${restaurant.id}/image`} />
           <h1 className="text-4xl font-bold">
             {restaurant.name}
           </h1>
@@ -115,6 +117,7 @@ function RestaurantDetails({ id }: { id: string }) {
               key={item.id}
               className="rounded-xl border border-gray-200 bg-white p-6"
             >
+              <Photo path={`/menu-items/${item.id}/image`} />
               <h3 className="text-xl font-bold">
                 {item.name}
               </h3>

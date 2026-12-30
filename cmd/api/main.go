@@ -137,6 +137,12 @@ func main() {
 			"platform": repositories.PlatformFee,
 		})
 	})
+
+	images := &handlers.ImageHandler{DB: db}
+	api.GET("/restaurants/:id/image", images.Get("restaurant_images"))
+	api.GET("/menu-items/:id/image", images.Get("menu_item_images"))
+	api.POST("/restaurants/:id/image", images.Upload("restaurant_images"), ownRestaurant...)
+	api.POST("/menu-items/:id/image", images.Upload("menu_item_images"), ownItem...)
 	
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{

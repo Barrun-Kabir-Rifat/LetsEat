@@ -1,5 +1,7 @@
 import type { Restaurant } from '../types/restaurant'
 import { Link } from 'react-router'
+import { Photo } from '../components/Photo'
+
 interface Props {
   restaurant: Restaurant
 }
@@ -7,6 +9,8 @@ interface Props {
 function RestaurantCard({ restaurant }: Props) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+      
+     <Photo path={`/restaurants/${restaurant.id}/image`} />
 
       <h3 className="text-xl font-bold text-gray-900">
         {restaurant.name}

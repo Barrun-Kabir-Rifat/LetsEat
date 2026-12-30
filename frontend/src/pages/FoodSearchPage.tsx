@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../services/api'
+import { Photo } from '../components/Photo'
+
 
 export default function FoodSearchPage() {
   const [name, setName] = useState('')
@@ -62,6 +64,7 @@ export default function FoodSearchPage() {
         {items?.map((i) => (
           <Link key={i.id} to={`/restaurants/${i.restaurant_id}`}
             className="rounded-xl border border-gray-200 bg-white p-6">
+              <Photo path={`/menu-items/${i.id}/image`} />
             <h2 className="text-xl font-bold">{i.name}</h2>
             <p className="text-gray-500">{i.restaurant_name}, {i.category_name}</p>
             <p className="mt-2">{i.description}</p>
