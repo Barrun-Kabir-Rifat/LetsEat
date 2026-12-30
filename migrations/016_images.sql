@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS restaurant_images (
+    id   BIGINT PRIMARY KEY REFERENCES restaurants(id) ON DELETE CASCADE,
+    data BYTEA NOT NULL,
+    type VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS menu_item_images (
+    id   BIGINT PRIMARY KEY REFERENCES menu_items(id) ON DELETE CASCADE,
+    data BYTEA NOT NULL,
+    type VARCHAR(20) NOT NULL
+);
