@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { api, getToken } from '../services/api'
+import NotificationBell from './NotificationBell'
+
 
 function getRole(): string | null {
   const token = getToken()
@@ -53,6 +55,7 @@ export default function Layout() {
         {getRole() === 'owner' && <Link to="/my-restaurants">My restaurants</Link>}
         {token ? (
           <>
+                      <NotificationBell />
             <Link to="/profile" aria-label="My profile" title="My profile">
               {avatar ? (
                 <img src={avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
