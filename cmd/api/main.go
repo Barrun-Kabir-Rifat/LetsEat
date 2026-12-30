@@ -121,6 +121,10 @@ func main() {
 	api.PATCH("/orders/:id/status", orderHandler.UpdateStatus, ownOrder...)
 	api.POST("/orders/:id/pay", orderHandler.Pay, loggedIn)
 	api.POST("/orders/:id/cancel", orderHandler.CancelLate, loggedIn)
+	api.GET("/reports/daily", orderHandler.DailyReport, admin...)
+	api.GET("/my/reports/daily", orderHandler.OwnerDailyReport, loggedIn)
+	api.GET("/reports/transactions", orderHandler.Transactions, admin...)
+	api.GET("/my/reports/transactions", orderHandler.OwnerTransactions, loggedIn)
 
 	notifications := &handlers.NotificationHandler{DB: db}
 	api.GET("/notifications", notifications.List, loggedIn)
