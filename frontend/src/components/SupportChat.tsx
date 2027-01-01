@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { api } from '../services/api'
 
-export type Message = { id: number; sender: 'user' | 'ai' | 'admin'; body: string }
+export type Message = { id: number; sender: 'user' | 'ai' | 'admin'; body: string; seen: boolean }
 const names = { user: 'Customer', ai: 'AI assistant', admin: 'Support team' }
 
 export function Messages({ list, me }: { list: Message[]; me: 'user' | 'admin' }) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [list.length])
+  const lastMine = list.filter((m) => m.sender === me).at(-1)?.id
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4">
       {list.map((m) => (
@@ -14,6 +15,7 @@ export function Messages({ list, me }: { list: Message[]; me: 'user' | 'admin' }
           {m.sender !== me && <p className="text-xs text-gray-500">{names[m.sender]}</p>}
           <p className={`inline-block max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-left ${
             m.sender === me ? 'bg-orange-600 text-white' : 'bg-gray-100'}`}>{m.body}</p>
+            {m.id === lastMine && <p className="text-xs text-gray-500">{m.seen ? 'Seen' : 'Delivered'}</p>}
         </div>
       ))}
       <div ref={end} />
@@ -27,13 +29,14 @@ export default function SupportChat() {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   const load = () => api('/support').then((r) => setList(r.data)).catch((e) => setError(e.message))
 
   useEffect(() => {
     if (!open) return
     load()
-    const timer = setInterval(load, 5000) // picks up replies from the support team
+    const timer = setInterval(load, 2000) // picks up replies from the support team
     return () => clearInterval(timer)
   }, [open])
 
@@ -51,6 +54,27 @@ export default function SupportChat() {
     }
     setSending(false)
   }
+ async function resume() {
+  try {
+    setError('')
+    await api('/support/resume', 'POST')
+    setNotice('AI is back on this chat.')
+  } catch (e) {
+    setError((e as Error).message)
+  }
+}
+
+async function clearChat() {
+  if (!confirm('Delete your whole chat history?')) return
+  try {
+    setError('')
+    await api('/support', 'DELETE')
+    setList([])
+    setNotice('Chat deleted.')
+  } catch (e) {
+    setError((e as Error).message)
+  }
+}
 
   const submit: NonNullable<ComponentProps<'form'>['onSubmit']> = (e) => {
     e.preventDefault()
@@ -82,6 +106,13 @@ export default function SupportChat() {
         <button type="button" disabled={sending} onClick={() => send(true)} className="text-sm text-orange-600">
           Talk to a person
         </button>
+        <button type="button" onClick={resume} className="ml-4 text-sm text-gray-600">
+  Back to AI
+</button>
+<button type="button" onClick={clearChat} className="ml-4 text-sm text-red-600">
+  Clear chat
+</button>
+{notice && <p className="text-sm text-gray-500">{notice}</p>}
       </form>
     </section>
   )

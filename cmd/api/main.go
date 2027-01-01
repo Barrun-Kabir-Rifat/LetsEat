@@ -156,8 +156,11 @@ func main() {
 	api.GET("/admin/support", support.Waiting, admin...)
 	api.GET("/admin/support/:id", support.Thread, admin...)
 	api.POST("/admin/support/:id", support.Reply, admin...)
+	api.POST("/support/resume", support.Resume, loggedIn)
+	//api.POST("/support/resume", support.Resume, loggedIn)
+    api.DELETE("/support", support.Clear, loggedIn)
 
-	
+
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",

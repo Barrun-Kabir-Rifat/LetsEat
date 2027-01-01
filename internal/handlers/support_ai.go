@@ -24,7 +24,7 @@ type content struct {
 	Parts []part `json:"parts"`
 }
 
-const rules = `You are the support assistant of LetsEat, a food ordering demo app. Reply briefly in the user's language.
+const rules = `You are the support assistant of LetsEat, a food ordering demo app. Reply briefly in the user's language, in plain text without Markdown.
 Facts: restaurants must accept within 5 minutes or the order is cancelled. After accepting, they have 30 minutes
 to prepare and 45 minutes to deliver; if late, the customer can cancel in My orders. Online payments and refunds
 are demos. The customer gives the 4-digit delivery code only after receiving food. Each promo works once.
@@ -96,20 +96,27 @@ func (h *SupportHandler) answer(parent context.Context, userID any, human bool) 
 		return
 	}
 
-	if !human && !waiting {
+	
+		//if !human && !waiting {
+			if !human{
 		reply, err := h.reply(ctx, userID)
 		if err == nil {
 			if runes := []rune(reply); len(runes) > 2000 {
 				reply = string(runes[:2000])
 			}
 			_, err = h.DB.Exec(ctx,
-				`INSERT INTO support_messages (account_id, sender, body) VALUES ($1, 'ai', $2)`,
-				userID, reply)
+	`WITH seen AS (
+		UPDATE support_messages SET seen_at = NOW()
+		WHERE account_id = $1 AND sender = 'user' AND seen_at IS NULL
+	)
+	INSERT INTO support_messages (account_id, sender, body) VALUES ($1, 'ai', $2)`,
+	userID, reply)
 		}
 		if err == nil {
 			return
 		}
 		log.Print("support AI: ", err)
+		
 	}
 
 	// hand over to an admin, and notify admins once
