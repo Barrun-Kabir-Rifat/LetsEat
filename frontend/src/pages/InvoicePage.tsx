@@ -7,7 +7,7 @@ export default function InvoicePage() {
   const [order, setOrder] = useState<any>(null)
   const [message, setMessage] = useState('Loading…')
 
-    useEffect(() => {
+  useEffect(() => {
     async function find() {
       // own orders, then owner's restaurants, then everything (admin)
       for (const path of ['/orders/mine', '/my/orders', '/orders']) {
@@ -35,6 +35,7 @@ export default function InvoicePage() {
       <p className="text-sm text-gray-500">Demo, not a real transaction</p>
       <p>{order.restaurant_name}<br />{new Date(order.created_at).toLocaleString()}</p>
       <p>{order.address}, {order.phone}</p>
+
       <ul className="divide-y divide-gray-200">
         {order.items?.map((i: any, index: number) => (
           <li key={index} className="flex justify-between py-2">
@@ -43,8 +44,22 @@ export default function InvoicePage() {
           </li>
         ))}
       </ul>
-            <p>Delivery: ৳{order.delivery_charge}<br />Service: ৳{order.service_charge}<br />Platform: ৳{order.platform_fee}</p>
-      <p className="text-right text-xl font-bold">Total: ৳{order.total}</p>
+
+      <div className="border-t border-gray-200 pt-2">
+        <p className="flex justify-between"><span>Delivery charge</span><span>৳{order.delivery_charge}</span></p>
+        <p className="flex justify-between"><span>Service charge</span><span>৳{order.service_charge}</span></p>
+        <p className="flex justify-between"><span>Platform fee</span><span>৳{order.platform_fee}</span></p>
+        {Number(order.discount) > 0 && (
+          <p className="flex justify-between text-green-700">
+            <span>Promo {order.promo_code}</span><span>−৳{order.discount}</span>
+          </p>
+        )}
+        <p className="mt-2 flex justify-between text-xl font-bold">
+          <span>Total</span><span>৳{order.total}</span>
+        </p>
+      </div>
+
+      <p className="capitalize">Order status: {order.status}</p>
       <p className="capitalize">Payment: {order.payment_status}</p>
       {order.transaction_id && <p className="break-all">Transaction: {order.transaction_id}</p>}
       <button onClick={() => window.print()}

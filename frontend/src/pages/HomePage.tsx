@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Restaurant } from '../types/restaurant'
 import { getRestaurants } from '../services/restaurantService'
 import RestaurantCard from '../components/restaurantCard'
+import PromoBanner from '../components/PromoBanner'
 
 function App() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
@@ -64,6 +65,7 @@ function App() {
           <h2 className="mb-6 text-2xl font-bold text-gray-900">
             Explore restaurants
           </h2>
+          <PromoBanner />
                   <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name" aria-label="Search restaurants by name"
             className="mb-6 w-full max-w-md rounded-lg border border-gray-300 bg-white p-3" />

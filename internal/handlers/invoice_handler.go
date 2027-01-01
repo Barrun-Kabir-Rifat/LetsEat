@@ -25,6 +25,7 @@ func (h *OrderHandler) emailInvoice(orderID any, method string) {
 								 FROM order_items WHERE order_id = o.id)
 				 || format(E'\n\nDelivery: %s BDT\nService: %s BDT\nPlatform: %s BDT',
 					o.delivery_charge, o.service_charge, o.platform_fee)
+									 || CASE WHEN o.discount > 0 THEN format(E'\nDiscount: -%s BDT', o.discount) ELSE '' END
 			 FROM orders o
 			 JOIN admins a ON a.id = o.account_id
 			 JOIN restaurants r ON r.id = o.restaurant_id

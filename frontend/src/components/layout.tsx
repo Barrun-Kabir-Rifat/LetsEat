@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { api, getToken } from '../services/api'
 import NotificationBell from './NotificationBell'
-
+import SupportChat from './SupportChat'
 
 function getRole(): string | null {
   const token = getToken()
@@ -74,6 +74,7 @@ export default function Layout() {
         )}
       </header>
       <Outlet />
+{token && getRole() !== 'admin' && <SupportChat key={token} />}
     </div>
   )
 }

@@ -24,6 +24,7 @@ func (h *OrderHandler) Create(c echo.Context) error {
 		Address      string             `json:"address"`
 		Items        []models.OrderItem `json:"items"`
 		PaymentMethod string `json:"payment_method"`
+		PromoCode string `json:"promo_code"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request body")
@@ -47,8 +48,8 @@ func (h *OrderHandler) Create(c echo.Context) error {
 	}
 	accountID, _ := c.Get("admin_id").(int64)
 	id, err := h.Repo.Create(c.Request().Context(),
-		accountID, req.RestaurantID, req.Phone, req.Address, req.PaymentMethod, req.Items)
-	if errors.Is(err, repositories.ErrItemUnavailable) {
+		accountID, req.RestaurantID, req.Phone, req.Address, req.PaymentMethod,req.PromoCode, req.Items)
+		if errors.Is(err, repositories.ErrItemUnavailable) || errors.Is(err, repositories.ErrPromo) {
 		return echo.NewHTTPError(http.StatusConflict, err.Error())
 	}
 	if err != nil {
@@ -97,6 +98,7 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 		Status string `json:"status"`
 		Reason string `json:"reason"`
 		Code   string `json:"code"`
+		PromoCode string `json:"promo_code"`
 	}
 	statuses := []string{"preparing", "delivering", "delivered", "cancelled"}
 	if err := c.Bind(&req); err != nil || !slices.Contains(statuses, req.Status) {

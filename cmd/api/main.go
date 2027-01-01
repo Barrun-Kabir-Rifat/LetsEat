@@ -144,6 +144,20 @@ func main() {
 	api.POST("/restaurants/:id/image", images.Upload("restaurant_images"), ownRestaurant...)
 	api.POST("/menu-items/:id/image", images.Upload("menu_item_images"), ownItem...)
 	
+    api.GET("/promos", orderHandler.Promos)
+	api.GET("/admin/promos", orderHandler.AllPromos, admin...)
+	api.POST("/admin/promos", orderHandler.CreatePromo, admin...)
+	api.PATCH("/admin/promos/:id", orderHandler.TogglePromo, admin...)
+
+    
+		support := &handlers.SupportHandler{DB: db}
+	api.GET("/support", support.Mine, loggedIn)
+	api.POST("/support", support.Send, loggedIn)
+	api.GET("/admin/support", support.Waiting, admin...)
+	api.GET("/admin/support/:id", support.Thread, admin...)
+	api.POST("/admin/support/:id", support.Reply, admin...)
+
+	
 	api.GET("/health", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{
 			"status":  "success",

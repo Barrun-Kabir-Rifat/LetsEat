@@ -16,9 +16,12 @@ export default function CartPage() {
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [charges, setCharges] = useState({ delivery: 0, percent: 0, platform: 0 })
+  const [promos, setPromos] = useState<any[]>([])
+  const [code, setCode] = useState('')
 
   useEffect(() => {
     api('/charges').then(setCharges).catch((e) => setMessage(e.message))
+    api('/promos').then((r) => setPromos(r.data ?? [])).catch(() => {})
   }, [])
 
   // fill in saved details from the profile
@@ -41,12 +44,23 @@ export default function CartPage() {
     setStep(2)
   }
 
+  const food = cart.items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0)
+  const service = Math.round(food * charges.percent) / 100
+
+  // the backend calculates the real discount; this only previews it
+  const eligible = promos.filter((p) => !p.restaurant_id || p.restaurant_id === cart.restaurantId)
+  const promo = eligible.find((p) => p.code === code)
+  const discount = promo && food >= promo.min_food
+    ? Math.min(Math.round(food * promo.percent) / 100, promo.max_discount) : 0
+  const total = (food + charges.delivery + service + charges.platform - discount).toFixed(2)
+
   async function placeOrder() {
     setSending(true)
     setMessage('')
     try {
       const result = await api('/orders', 'POST', {
         ...details, payment_method: method,
+        promo_code: discount > 0 ? code : '',
         restaurant_id: cart.restaurantId, items: cart.items,
       })
       saveCart({ restaurantId: 0, items: [] })
@@ -57,10 +71,6 @@ export default function CartPage() {
     }
   }
 
-  const food = cart.items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0)
-  const service = Math.round(food * charges.percent) / 100
-  const total = (food + charges.delivery + service + charges.platform).toFixed(2)
-
   const summary = (
     <div className="mb-4 rounded-lg bg-white p-4">
       <p className="flex justify-between"><span>Food</span><span>৳{food.toFixed(2)}</span></p>
@@ -69,6 +79,11 @@ export default function CartPage() {
         <span>Service charge ({charges.percent}%)</span><span>৳{service.toFixed(2)}</span>
       </p>
       <p className="flex justify-between"><span>Platform fee</span><span>৳{charges.platform.toFixed(2)}</span></p>
+      {discount > 0 && (
+        <p className="flex justify-between text-green-700">
+          <span>Promo {code}</span><span>−৳{discount.toFixed(2)}</span>
+        </p>
+      )}
       <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 font-bold">
         <span>Total</span><span>৳{total}</span>
       </p>
@@ -128,6 +143,14 @@ export default function CartPage() {
       {step === 2 && (
         <div className="space-y-3">
           <p>Deliver to: {details.address}, {details.phone}</p>
+          <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Promo" className={input}>
+            <option value="">No promo</option>
+            {eligible.map((p) => (
+              <option key={p.id} value={p.code} disabled={food < p.min_food}>
+                {p.code}: {p.percent}% off, up to ৳{p.max_discount} (min ৳{p.min_food})
+              </option>
+            ))}
+          </select>
           {summary}
           {[['cod', 'Cash on delivery'], ['online', 'Pay online (demo)']].map(([value, label]) => (
             <label key={value} className="block rounded-lg border border-gray-300 bg-white p-4">

@@ -9,6 +9,8 @@ type OrderItem struct {
 	Quantity   int    `json:"quantity"`
 }
 
+
+
 type OrderEvent struct {
 	Status    string    `json:"status"`
 	Note      string    `json:"note"`
@@ -37,4 +39,6 @@ type Order struct {
 	DeliveryCharge string       `json:"delivery_charge"`
 	ServiceCharge  string       `json:"service_charge"`
 	PlatformFee    string       `json:"platform_fee"`
+	Discount       string       `json:"discount"`
+	PromoCode      string       `json:"promo_code"`
 }

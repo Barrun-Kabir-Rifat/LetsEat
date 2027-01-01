@@ -23,8 +23,8 @@ func (h *OrderHandler) OwnerDailyReport(c echo.Context) error {
 	return h.report(c, ownerID)
 }
 
+// report sums a day or month of orders for each restaurant.
 func (h *OrderHandler) report(c echo.Context, ownerID int64) error {
-				  
 	date := c.QueryParam("date")
 	_, dayErr := time.Parse("2006-01-02", date)
 	_, monthErr := time.Parse("2006-01", date)
@@ -47,23 +47,23 @@ func (h *OrderHandler) report(c echo.Context, ownerID int64) error {
 				COALESCE(SUM(o.total) FILTER (WHERE o.payment_status = 'refunded'), 0) AS refunded,
 				COALESCE(SUM(o.total) FILTER (WHERE o.payment_status = 'paid'
 					AND o.status <> 'delivered'), 0) AS held,
-				COALESCE(SUM(o.service_charge + o.platform_fee)
+				COALESCE(SUM(o.service_charge + o.platform_fee - o.discount)
 					FILTER (WHERE o.status = 'delivered'), 0) AS letseat,
-				COALESCE(SUM(o.total - o.service_charge - o.platform_fee)
+				COALESCE(SUM(o.total - o.service_charge - o.platform_fee + o.discount)
 					FILTER (WHERE o.status = 'delivered' AND o.payment_method = 'online'), 0) AS pay_restaurant,
-				COALESCE(SUM(o.service_charge + o.platform_fee)
+				COALESCE(SUM(o.service_charge + o.platform_fee - o.discount)
 					FILTER (WHERE o.status = 'delivered' AND o.payment_method = 'cod'), 0) AS restaurant_owes
 			FROM orders o
 			JOIN restaurants r ON r.id = o.restaurant_id
-					WHERE to_char(o.created_at AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD') LIKE $1::text || '%'
-			AND ($2::bigint = 0 OR r.owner_id = $2)
+			WHERE to_char(o.created_at AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD') LIKE $1::text || '%'
+			  AND ($2::bigint = 0 OR r.owner_id = $2)
 			GROUP BY r.id, r.name
 			ORDER BY r.name
 		) t`,
-				date, ownerID).Scan(&rows)
+		date, ownerID).Scan(&rows)
 	if err != nil {
 		log.Print("daily report: ", err)
 		return echo.NewHTTPError(http.StatusInternalServerError, "Could not load report")
 	}
 	return c.JSON(http.StatusOK, map[string]any{"data": rows})
-}
+}   

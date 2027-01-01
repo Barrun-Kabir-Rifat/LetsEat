@@ -23,7 +23,7 @@ func NewOrderRepository(db *pgxpool.Pool) *OrderRepository {
 func (r *OrderRepository) Create(
 	ctx context.Context,
 	accountID, restaurantID int64,
-	phone, address, paymentMethod string,
+	phone, address, paymentMethod, promoCode string,
 	items []models.OrderItem,
 ) (int64, error) {
 	tx, err := r.DB.Begin(ctx)
@@ -63,7 +63,8 @@ func (r *OrderRepository) Create(
 		}
 	}
 
-		_, err = tx.Exec(ctx,
+	// add the charges to the food price
+	_, err = tx.Exec(ctx,
 		`UPDATE orders SET
 			delivery_charge = $2::numeric,
 			service_charge = ROUND(s.food * $3::numeric / 100, 2),
@@ -77,6 +78,10 @@ func (r *OrderRepository) Create(
 	if err != nil {
 		return 0, err
 	}
+
+	if err := applyPromo(ctx, tx, orderID, accountID, promoCode); err != nil {
+		return 0, err
+	}
 	return orderID, tx.Commit(ctx)
 }
 
@@ -88,9 +93,10 @@ func (r *OrderRepository) List(
 ) ([]models.Order, error) {
 	rows, err := r.DB.Query(ctx,
 		`SELECT o.id, a.username, o.restaurant_id, r.name, o.phone, o.address,
-			o.total::text, o.delivery_charge::text, o.service_charge::text, o.platform_fee::text, o.status, o.cancel_reason, o.payment_method,
-			o.payment_status, COALESCE(o.transaction_id, ''), o.expires_at,
-						o.created_at, o.due_at,
+			o.total::text, o.delivery_charge::text, o.service_charge::text,
+			o.platform_fee::text, o.discount::text, o.promo_code,
+			o.status, o.cancel_reason, o.payment_method, o.payment_status,
+			COALESCE(o.transaction_id, ''), o.expires_at, o.created_at, o.due_at,
 			CASE WHEN $1::bigint <> 0 THEN o.delivery_code ELSE '' END,
 			(SELECT json_agg(json_build_object(
 				'menu_item_id', COALESCE(i.menu_item_id, 0), 'name', i.name,
@@ -115,9 +121,11 @@ func (r *OrderRepository) List(
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Order, error) {
 		var o models.Order
 		err := row.Scan(&o.ID, &o.Username, &o.RestaurantID, &o.RestaurantName,
-			&o.Phone, &o.Address, &o.Total, &o.DeliveryCharge, &o.ServiceCharge, &o.PlatformFee, &o.Status, &o.CancelReason,
-			&o.PaymentMethod, &o.PaymentStatus, &o.TransactionID, &o.ExpiresAt,
-			&o.CreatedAt, &o.DueAt, &o.DeliveryCode, &o.Items, &o.Events)
+			&o.Phone, &o.Address, &o.Total, &o.DeliveryCharge, &o.ServiceCharge,
+			&o.PlatformFee, &o.Discount, &o.PromoCode,
+			&o.Status, &o.CancelReason, &o.PaymentMethod, &o.PaymentStatus,
+			&o.TransactionID, &o.ExpiresAt, &o.CreatedAt, &o.DueAt,
+			&o.DeliveryCode, &o.Items, &o.Events)
 		return o, err
 	})
 }
