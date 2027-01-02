@@ -25,6 +25,8 @@ func (h *OrderHandler) Create(c echo.Context) error {
 		Items        []models.OrderItem `json:"items"`
 		PaymentMethod string `json:"payment_method"`
 		PromoCode string `json:"promo_code"`
+		Latitude  *float64 `json:"latitude"`
+		Longitude *float64 `json:"longitude"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "Invalid request body")
@@ -48,8 +50,8 @@ func (h *OrderHandler) Create(c echo.Context) error {
 	}
 	accountID, _ := c.Get("admin_id").(int64)
 	id, err := h.Repo.Create(c.Request().Context(),
-		accountID, req.RestaurantID, req.Phone, req.Address, req.PaymentMethod,req.PromoCode, req.Items)
-		if errors.Is(err, repositories.ErrItemUnavailable) || errors.Is(err, repositories.ErrPromo) {
+		accountID, req.RestaurantID, req.Phone, req.Address, req.PaymentMethod,req.PromoCode, req.Items, req.Latitude, req.Longitude)
+		if errors.Is(err, repositories.ErrItemUnavailable) || errors.Is(err, repositories.ErrPromo)|| errors.Is(err, repositories.ErrLocation) {
 		return echo.NewHTTPError(http.StatusConflict, err.Error())
 	}
 	if err != nil {
@@ -109,9 +111,15 @@ func (h *OrderHandler) UpdateStatus(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "Give a reason of up to 300 characters")
 	}
     
-
-		if role, _ := c.Get("admin_role").(string); role != "admin" &&
-		req.Status == "delivered" && !h.codeMatches(c, id, req.Code) {
+    // 	if !hasRole(c, "admin") && (req.Status == "delivering" || req.Status == "delivered") {
+	// 	return echo.NewHTTPError(http.StatusForbidden, "The assigned rider does this step")
+	// }
+	// 	if role, _ := c.Get("admin_role").(string); role != "admin" &&
+	// 	req.Status == "delivered" && !h.codeMatches(c, id, req.Code) {
+	// 	return echo.NewHTTPError(http.StatusBadRequest, "Wrong delivery code, or too many tries")
+	// }
+		if !hasRole(c, "admin") && req.Status == "delivered" &&
+		!h.codeMatches(c, id, req.Code) {
 		return echo.NewHTTPError(http.StatusBadRequest, "Wrong delivery code, or too many tries")
 	}
 

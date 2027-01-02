@@ -25,6 +25,7 @@ func (r *OrderRepository) Create(
 	accountID, restaurantID int64,
 	phone, address, paymentMethod, promoCode string,
 	items []models.OrderItem,
+	lat, lng *float64,
 ) (int64, error) {
 	tx, err := r.DB.Begin(ctx)
 	if err != nil {
@@ -62,7 +63,15 @@ func (r *OrderRepository) Create(
 			return 0, ErrItemUnavailable
 		}
 	}
-
+    km, delivery, err := DeliveryQuote(ctx, tx, restaurantID, lat, lng)
+	if err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE orders SET latitude = $2, longitude = $3, distance_km = $4 WHERE id = $1`,
+		orderID, lat, lng, km); err != nil {
+		return 0, err
+	}
 	// add the charges to the food price
 	_, err = tx.Exec(ctx,
 		`UPDATE orders SET
@@ -74,7 +83,7 @@ func (r *OrderRepository) Create(
 		 FROM (SELECT SUM(price * quantity) AS food
 		       FROM order_items WHERE order_id = $1) s
 		 WHERE id = $1`,
-		orderID, DeliveryCharge, ServicePercent, PlatformFee)
+		orderID, delivery, ServicePercent, PlatformFee)
 	if err != nil {
 		return 0, err
 	}

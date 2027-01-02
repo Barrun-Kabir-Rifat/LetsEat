@@ -3,6 +3,7 @@ import type { Restaurant } from '../types/restaurant'
 import { getRestaurants } from '../services/restaurantService'
 import RestaurantCard from '../components/restaurantCard'
 import PromoBanner from '../components/PromoBanner'
+import { LocationBar } from '../components/Location'
 
 function App() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
@@ -66,6 +67,7 @@ function App() {
             Explore restaurants
           </h2>
           <PromoBanner />
+          <LocationBar />
                   <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name" aria-label="Search restaurants by name"
             className="mb-6 w-full max-w-md rounded-lg border border-gray-300 bg-white p-3" />

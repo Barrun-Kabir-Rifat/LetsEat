@@ -2,6 +2,7 @@ import { useEffect, useState, type ComponentProps } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, getToken } from '../services/api'
 import { getCart, saveCart } from '../services/cart'
+import MapPicker, { savedPoint, savePoint } from '../components/MapPicker'
 
 const steps = ['Cart', 'Delivery', 'Payment']
 const button = 'w-full rounded-lg bg-orange-600 p-3 font-semibold text-white disabled:opacity-50'
@@ -18,6 +19,9 @@ export default function CartPage() {
   const [charges, setCharges] = useState({ delivery: 0, percent: 0, platform: 0 })
   const [promos, setPromos] = useState<any[]>([])
   const [code, setCode] = useState('')
+  const [point, setPoint] = useState(savedPoint)
+  const [quote, setQuote] = useState<any>(null)
+  const [pinned, setPinned] = useState(false) // does the restaurant have a location?
 
   useEffect(() => {
     api('/charges').then(setCharges).catch((e) => setMessage(e.message))
@@ -31,6 +35,22 @@ export default function CartPage() {
     }
   }, [])
 
+  useEffect(() => {
+    api('/locations')
+      .then((r) => setPinned(r.data.some((x: any) => x.id === cart.restaurantId)))
+      .catch(() => {})
+  }, [cart.restaurantId])
+
+  useEffect(() => {
+    setQuote(null)
+    if (!point || !cart.restaurantId) return
+    let cancelled = false
+    api(`/delivery-quote?restaurant_id=${cart.restaurantId}&lat=${point.lat}&lng=${point.lng}`)
+      .then((q) => { if (!cancelled) setQuote(q) })
+      .catch((e) => { if (!cancelled) setMessage(e.message) })
+    return () => { cancelled = true }
+  }, [point, cart.restaurantId])
+
   function change(id: number, by: number) {
     const items = cart.items
       .map((i) => i.menu_item_id === id ? { ...i, quantity: Math.min(i.quantity + by, 50) } : i)
@@ -41,18 +61,21 @@ export default function CartPage() {
 
   const saveDetails: NonNullable<ComponentProps<'form'>['onSubmit']> = (e) => {
     e.preventDefault()
+    if (pinned && !quote) return setMessage('Choose your location on the map')
+    setMessage('')
     setStep(2)
   }
 
   const food = cart.items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0)
   const service = Math.round(food * charges.percent) / 100
+  const delivery: number = quote?.delivery ?? charges.delivery
 
-  // the backend calculates the real discount; this only previews it
+  // the backend calculates the real amounts; this only previews them
   const eligible = promos.filter((p) => !p.restaurant_id || p.restaurant_id === cart.restaurantId)
   const promo = eligible.find((p) => p.code === code)
   const discount = promo && food >= promo.min_food
     ? Math.min(Math.round(food * promo.percent) / 100, promo.max_discount) : 0
-  const total = (food + charges.delivery + service + charges.platform - discount).toFixed(2)
+  const total = (food + delivery + service + charges.platform - discount).toFixed(2)
 
   async function placeOrder() {
     setSending(true)
@@ -60,6 +83,7 @@ export default function CartPage() {
     try {
       const result = await api('/orders', 'POST', {
         ...details, payment_method: method,
+        latitude: point?.lat, longitude: point?.lng,
         promo_code: discount > 0 ? code : '',
         restaurant_id: cart.restaurantId, items: cart.items,
       })
@@ -74,7 +98,10 @@ export default function CartPage() {
   const summary = (
     <div className="mb-4 rounded-lg bg-white p-4">
       <p className="flex justify-between"><span>Food</span><span>৳{food.toFixed(2)}</span></p>
-      <p className="flex justify-between"><span>Delivery charge</span><span>৳{charges.delivery.toFixed(2)}</span></p>
+      <p className="flex justify-between">
+        <span>Delivery charge{quote?.distance_km != null && ` (${quote.distance_km} km)`}</span>
+        <span>৳{delivery.toFixed(2)}</span>
+      </p>
       <p className="flex justify-between">
         <span>Service charge ({charges.percent}%)</span><span>৳{service.toFixed(2)}</span>
       </p>
@@ -135,6 +162,9 @@ export default function CartPage() {
           <textarea value={details.address} placeholder="Delivery address" aria-label="Delivery address"
             onChange={(e) => setDetails({ ...details, address: e.target.value })}
             required maxLength={500} className={input} />
+          <MapPicker value={point}
+            onChange={(p) => { setMessage(''); setPoint(p); savePoint(p) }} />
+          {summary}
           <button className={button}>Continue to payment</button>
           <button type="button" onClick={() => setStep(0)} className="w-full">Back</button>
         </form>

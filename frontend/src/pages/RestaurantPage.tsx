@@ -6,7 +6,7 @@ import type { MenuItem } from '../types/menuItem'
 import { Photo } from '../components/Photo'
 //import { addToCart } from '../services/cart'
 import { addToCart, getCart, saveCart } from '../services/cart'
-
+import { Distance } from '../components/Location'
 import {
   getRestaurantById,
   getMenuItems,
@@ -89,6 +89,7 @@ function RestaurantDetails({ id }: { id: string }) {
           <h1 className="text-4xl font-bold">
             {restaurant.name}
           </h1>
+          <Distance restaurantId={restaurant.id} />
 
           <p className="mt-2 text-gray-500">
             {restaurant.address}

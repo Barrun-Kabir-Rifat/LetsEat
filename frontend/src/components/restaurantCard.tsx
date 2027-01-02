@@ -1,7 +1,7 @@
 import type { Restaurant } from '../types/restaurant'
 import { Link } from 'react-router'
 import { Photo } from '../components/Photo'
-
+import { Distance } from '../components/Location'
 interface Props {
   restaurant: Restaurant
 }
@@ -15,6 +15,7 @@ function RestaurantCard({ restaurant }: Props) {
       <h3 className="text-xl font-bold text-gray-900">
         {restaurant.name}
       </h3>
+      <Distance restaurantId={restaurant.id} />
       
       <p className="mt-2 text-sm text-gray-500">
         {restaurant.address}

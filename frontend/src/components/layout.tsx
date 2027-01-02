@@ -53,6 +53,8 @@ export default function Layout() {
         {token && <Link to="/orders">My orders</Link>}
         {getRole() === 'admin' && <Link to="/admin">Manage</Link>}
         {getRole() === 'owner' && <Link to="/my-restaurants">My restaurants</Link>}
+        {getRole() === 'rider' && <Link to="/rider">Deliveries</Link>}
+        
         {token ? (
           <>
                       <NotificationBell />

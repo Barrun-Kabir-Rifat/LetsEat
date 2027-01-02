@@ -78,6 +78,7 @@ func main() {
 	api.POST("/forgot-password", adminHandler.ForgotPassword)
 	api.POST("/reset-password", adminHandler.ResetPassword)
 
+
 	// profile
 	api.GET("/me", profileHandler.Get, loggedIn)
 	api.PUT("/me", profileHandler.Update, loggedIn)
@@ -125,10 +126,29 @@ func main() {
 	api.GET("/my/reports/daily", orderHandler.OwnerDailyReport, loggedIn)
 	api.GET("/reports/transactions", orderHandler.Transactions, admin...)
 	api.GET("/my/reports/transactions", orderHandler.OwnerTransactions, loggedIn)
+    
+
+
+
+	api.GET("/my/riders", orderHandler.Riders, loggedIn)
+	api.POST("/my/riders", orderHandler.AddRider, loggedIn)
+	api.DELETE("/my/riders/:id", orderHandler.RemoveRider, loggedIn)
+	api.GET("/my/assignments", orderHandler.Assignments, loggedIn)
+	api.PATCH("/orders/:id/rider", orderHandler.Assign, loggedIn)
+	api.GET("/rider/orders", orderHandler.RiderOrders, loggedIn)
+	api.POST("/rider/orders/:id/pickup", orderHandler.PickUp, loggedIn)
+	api.POST("/rider/orders/:id/deliver", orderHandler.Deliver, loggedIn)
+		api.GET("/rider/history", orderHandler.History, loggedIn)
+
 
 	notifications := &handlers.NotificationHandler{DB: db}
 	api.GET("/notifications", notifications.List, loggedIn)
 	api.POST("/notifications/read", notifications.MarkRead, loggedIn)
+
+
+	api.GET("/locations", orderHandler.Locations)
+	api.GET("/delivery-quote", orderHandler.Quote)
+	api.PUT("/restaurants/:id/location", orderHandler.SetLocation, ownRestaurant...)
 
 		api.GET("/charges", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]int{

@@ -4,6 +4,8 @@ import { api, getToken } from '../services/api'
 import { Manager } from './AdminPage'
 import AdminOrders from '../components/AdminOrders'
 import DailyReport from '../components/DailyReport'
+import OwnerRiders from '../components/OwnerRiders'
+import { RestaurantLocations } from '../components/Location'
 
 export default function OwnerPage() {
   const [tab, setTab] = useState('Orders')
@@ -22,7 +24,7 @@ export default function OwnerPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <nav className="mb-8 flex flex-wrap gap-2">
-        {['Orders', 'Report', 'My restaurants', 'Menu'].map((t) => (
+        {['Orders', 'Report', 'My restaurants', 'Menu','Riders','Location'].map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 ${tab === t ? 'bg-orange-600 text-white' : 'bg-white'}`}>{t}</button>
         ))}
@@ -30,7 +32,8 @@ export default function OwnerPage() {
 
       {tab === 'Orders' && <AdminOrders path="/my/orders" />}
       {tab === 'Report' && <DailyReport owner />}
-
+       {tab === 'Riders' && <OwnerRiders restaurants={restaurants} />}
+      {tab === 'Location' && <RestaurantLocations restaurants={restaurants} />}
       {tab === 'My restaurants' && (
         <Manager noDelete list="/my/restaurants" create="/my/restaurants" item="/my/restaurants"
           photo="/restaurants" fields={[
